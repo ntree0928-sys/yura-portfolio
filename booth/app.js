@@ -2,13 +2,13 @@
 // 새 부스 추가: BOOTHS 에 한 덩어리를 더하고 img/thumb_이름.jpg (2:3 세로)를 넣으면 첫 화면 카드가 자동으로 생깁니다.
 // 새 효과 추가: 부스의 fx 에 한 줄을 더하세요. 아래 항목을 자유롭게 섞을 수 있습니다.
 //   hat 모자 · rain 떨어지는 것 [시트, 비율, 크기] · magnet 몸에 달라붙는 정도 0~1 · rate 초당 개수
-//   palm 손바닥 뽑기 · pile 배경 채우기 · big 크게 날리기 · orbit 머리 주위 돌기 · crown 머리 뒤 부채 · blue 청사진
+//   say 배경에 가득 반복할 글자 · palm 손바닥 뽑기 · pile 배경 채우기 · big 크게 날리기 · orbit 머리 주위 돌기 · crown 머리 뒤 부채 · blue 청사진
 import {FaceLandmarker, HandLandmarker, ImageSegmenter} from './lib/vision.js';
 const $ = i => document.getElementById(i), {PI, min, max, abs, hypot, random, floor, round, sin, cos} = Math;
 const rr = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)], clamp = (v, a, b) => max(a, min(b, v));
 
 // 소품 시트: [장 수, 한 장의 픽셀 크기]
-const SHEETS = {note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 360], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512]};
+const SHEETS = {note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512]};
 const HATS = {sheep: {ext: 2.2, off: .25, k: .56}, helmet: {ext: 2.05, off: .45, k: .5}};
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
@@ -32,7 +32,7 @@ const BOOTHS = {
     items: ['새벽 3시의 박공집', '어긋난 유리탑', '아치 파빌리온', '빙글빙글 계단탑', '루버 타워'], foot: '건축과 생존 기록 2027',
     fx: [
       {name: '도면 폭탄', rain: DRAW, magnet: .75, rate: 18, help: '도면이 몸에 달라붙어요. 고개를 세게 흔들면 떨어져요'},
-      {name: '안전모', hat: 'helmet'},
+      {name: '안전안전안전', hat: 'helmet', say: '안전'},
       {name: '모형 뽑기', palm: 1, help: '손바닥을 활짝 펴면 모형이 나와요. 주먹을 쥐었다 펴면 다시 뽑아요'},
       {name: '도면에 파묻히기', pile: 'plan', help: '배경이 도면으로 꽉 찰 때까지 잠깐 기다려 주세요'},
       {name: '청사진', blue: 1},
@@ -201,7 +201,8 @@ function draw(c, q, t, small) {
   const e = q.e, k = c.canvas.width / W, sh = !small, ox = A.x * W * .5, oy = -A.y * H * .5; c.setTransform(k, 0, 0, k, 0, 0); c.imageSmoothingQuality = small ? 'low' : 'medium';
   if (e.blue) return drawBlue(c, t); c.drawImage(base, 0, 0);
   const orb = e.orbit && faces.length ? faces.flatMap(f => [0, 1, 2, 3, 4].map(i => { const a = t / 900 + i * PI * .4, z = sin(a); return {i, z, x: f.x + ox + cos(a) * f.w * 1.3, y: f.ty - f.h * .16 + oy + z * f.h * .15, s: f.w * e.orbitK * A.size * (1 + z * .22)}; })).sort((a, b) => a.z - b.z) : [];
-  if (hasMask && (e.pile || e.crown || orb.length)) {
+  if (hasMask && (e.pile || e.crown || e.say || orb.length)) {
+    if (e.say) wall(c, e.say, t);
     if (e.pile && q.pile) c.drawImage(q.pile[0], 0, 0, W, H);
     if (e.crown) for (const f of faces) for (const i of [-5, 5, -4, 4, -3, 3, -2, 2, -1, 1, 0]) { const a = i * .33 + f.roll + sin(t / 500 + i) * .03, R = f.w * 1.12; c.save(); c.translate(f.x + ox + sin(a) * R, f.y + oy - cos(a) * R * 1.05); c.rotate(a - PI / 2); shade(c, sh ? 8 : 0, 3); sprite(c, e.crown, i % 3 ? 0 : 4, 0, 0, f.w * 1.5 * A.size); c.restore(); }
     for (const o of orb) if (o.z < 0) sprite(c, e.orbit, o.i, o.x, o.y, o.s); c.drawImage(person, 0, 0);
@@ -225,6 +226,11 @@ function draw(c, q, t, small) {
   for (const s of q.fx) { c.globalAlpha = clamp(s.t * 2, 0, 1); c.fillStyle = s.c; c.beginPath(); c.arc(s.x, s.y, s.r, 0, 7); c.fill(); } c.globalAlpha = 1;
   if (!small) mark(c);
 }
+// 안전 노랑 바탕에 글자를 줄마다 반대로 흘려보낸다
+function wall(c, word, t) {
+  const u = H / 9, line = (word + ' ').repeat(3).trim().replaceAll(' ', ''); c.fillStyle = '#ffce1f'; c.fillRect(0, 0, W, H); c.fillStyle = '#17171a'; c.font = `900 ${u * .98}px ${DF}`; c.textAlign = 'left'; c.textBaseline = 'middle'; const w = c.measureText(line).width;
+  for (let i = 0; i < 9; i++) { const d = (t / 26 * (i % 2 ? 1 : -1) + i * w * .17) % w; for (let x = d - w; x < W; x += w) if (x + w > 0) c.fillText(line, x, u * (i + .54)); }
+}
 const mark = c => { c.font = `500 ${H * .017}px ${TF}`; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillText("Yura's Photo Booth", W - H * .018, H - H * .018); };
 function drawBlue(c, t) {
   c.drawImage(bp, 0, 0, W, H); c.strokeStyle = 'rgba(255,255,255,.17)'; c.lineWidth = 1.5; c.beginPath(); for (let x = 0; x < W; x += H / 24) { c.moveTo(x, 0); c.lineTo(x, H); } for (let y = 0; y < H; y += H / 24) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke();
@@ -233,14 +239,15 @@ function drawBlue(c, t) {
   for (const f of faces) { const w = f.w * .56, y = f.ty - f.h * .42, x = f.x + f.w * .95; dim(f.x - w, y, f.x + w, y, '얼굴 폭 = 1모듈'); dim(x, f.ty, x, f.y + f.h / 2, '천장고 충분함', 1); c.setLineDash([16, 6, 3, 6]); c.lineWidth = 2; c.beginPath(); c.moveTo(f.x, y - u * 3); c.lineTo(f.x, H - m); c.stroke(); c.setLineDash([]); c.lineWidth = 3; }
   const w = H * .3, h = H * .085, x = W - m - w, y = H - m - h; c.fillStyle = 'rgba(24,70,178,.9)'; c.fillRect(x, y, w, h); c.strokeRect(x, y, w, h); c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = `700 ${u * 1.15}px ${TF}`; c.fillText('인물 정면도  S=1:1', x + u * .6, y + h * .32); c.font = `500 ${u * .8}px ${TF}`; c.fillText("Yura's Photo Booth  최종_진짜최종", x + u * .6, y + h * .7);
 }
+const behind = e => e.pile || e.crown || e.orbit || e.say;
 let tc = [], turn = 0;
 function loop(id) {
   if (id !== run) return; requestAnimationFrame(() => loop(id)); const t = performance.now(); if (t - last < 15) return; last = t; if (!grab()) return;
   if (live) { tick++; try { track(t); } catch (e) { if (tick < 5) console.warn(e); } }
   const go = (q, c, small) => { const dt = min(small ? .12 : .05, (t - (q.last || t - 16)) / 1000); q.last = t; step(q, dt, t, small); if (q.e.blue) blueprint(); draw(c, q, t, small); };
   const raw = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(base, 0, 0, c.canvas.width, c.canvas.height); };
-  if (gridOn) { if (live) { const L = [0, 1, 2].map(() => turn++ % S.length); if (hasMask && L.some(i => S[i].e.pile || S[i].e.crown || S[i].e.orbit)) cutPerson(); for (const i of L) go(S[i], tc[i], true); } else tc.forEach(raw); }
-  else if (live) { const e = S[cur].e; if (hasMask && (e.pile || e.crown || e.orbit)) cutPerson(); go(S[cur], cx, false); } else raw(cx);
+  if (gridOn) { if (live) { const L = [0, 1, 2].map(() => turn++ % S.length); if (hasMask && L.some(i => behind(S[i].e))) cutPerson(); for (const i of L) go(S[i], tc[i], true); } else tc.forEach(raw); }
+  else if (live) { const e = S[cur].e; if (hasMask && behind(e)) cutPerson(); go(S[cur], cx, false); } else raw(cx);
 }
 
 // ---------- 화면 이동
@@ -271,7 +278,7 @@ async function begin(getSrc, photo) {
   if ($('booth').hidden || key !== k0) { stop(); return; }
   flag(''); if (photo) { stream?.getTracks().forEach(t => t.stop()); stream = null; } src = s; isPhoto = !!photo; size((s.videoHeight || s.height) > (s.videoWidth || s.width)); reset(); gateMsg(''); $('gate').hidden = true; const id = ++run; live = false; loop(id);
   if (!seg) waiting('load', '곧 시작해요', '효과를 준비하는 중'); await nap(80);
-  try { await Promise.all([loadModels(), imgReady]); if (id !== run) return; live = true; waiting(''); $('shot').disabled = $('flip').disabled = false; }
+  try { document.fonts.load(`900 40px "Pretendard Variable"`, '안전').catch(() => {}); await Promise.all([loadModels(), imgReady]); if (id !== run) return; live = true; waiting(''); $('shot').disabled = $('flip').disabled = false; }
   catch (e) { console.warn(e); if (id === run) { stop(); waitStep = ''; $('wait').hidden = true; $('gate').hidden = false; gateMsg(`효과를 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요 (${String(e.message || e).slice(0, 60)})`); } }
 }
 $('cam').onclick = () => begin(async () => {
