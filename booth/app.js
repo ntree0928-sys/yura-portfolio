@@ -43,7 +43,7 @@ const BOOTHS = {
     ]
   }
 };
-const DF = '"Gasoek One","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif', TF = '"IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif';
+const DF = '"Pretendard Variable",-apple-system,"Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif', TF = DF;
 
 // ---------- 이미지
 const IMG = {}, imgReady = Promise.all(Object.keys(SHEETS).map(async k => { const i = new Image(); i.src = `img/${k}.webp`; await i.decode(); IMG[k] = i; }));
@@ -56,31 +56,40 @@ function sprite(c, k, i, x, y, size, rot = 0) {
 }
 
 // ---------- 첫 화면 카드
-const cards = Object.entries(BOOTHS).map(([k, b]) => `<button class="card" data-go="${k}" style="--k:${b.bg}"><img src="img/thumb_${k}.jpg" alt="">${b.tag ? `<b>${b.tag}</b>` : ''}<span>${b.name}</span></button>`);
-cards.push('<div class="card soon">곧<br>열려요</div>'); while (cards.length % 3 || cards.length < 9) cards.push('<div class="card none"></div>'); $('grid').innerHTML = cards.join('');
+const cards = Object.entries(BOOTHS).map(([k, b]) => `<button class="card" data-go="${k}" style="--k:${b.bg}"><img src="img/thumb_${k}.jpg" alt="">${b.tag ? `<b>${b.tag}</b>` : ''}<span class="pill">${b.name}</span></button>`);
+cards.push(`<div class="card soon">${$('i-star').innerHTML}곧 열려요</div>`); while (cards.length % 3 || cards.length < 9) cards.push('<div class="card none"></div>'); $('grid').innerHTML = cards.join('');
 
 // ---------- 추적 모델
 const FILES = [['lib/vision_wasm_internal.wasm', 9502124], ['lib/hand_landmarker.json', 10425490], ['lib/face_landmarker.json', 5011478], ['lib/selfie_segmenter.json', 332730]]; // json 은 구글 MediaPipe 모델을 글자로 담은 것
-let models, face, hand, seg;
-const loadModels = () => models ||= (async () => {
+let bufsP, models, face, hand, seg;
+const nap = (ms = 40) => new Promise(r => setTimeout(r, ms));
+let pct = 0; const progress = p => { pct = p; $('bar').firstElementChild.style.transform = `translateX(${(p * .85 - 1) * 100}%)`; if (waitStep === 'load') $('ws').textContent = p < 1 ? `효과 내려받는 중 ${round(p * 100)}%` : '받은 효과를 펼치는 중'; };
+const getFiles = () => bufsP ||= (async () => {
   const total = FILES.reduce((a, f) => a + f[1], 0); let got = 0;
-  const bufs = await Promise.all(FILES.map(async ([u]) => {
+  return await Promise.all(FILES.map(async ([u]) => {
     const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status);
     const rd = r.body.getReader(), parts = []; let n = 0;
-    for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); n += value.length; got += value.length; $('bar').firstElementChild.style.width = min(100, got / total * 100) + '%'; }
+    for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); n += value.length; got += value.length; progress(min(1, got / total)); }
     const b = new Uint8Array(n); let o = 0; for (const p of parts) { b.set(p, o); o += p.length; }
     if (!u.endsWith('.json')) return b; const t = atob(JSON.parse(new TextDecoder().decode(b)).base64), m = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) m[i] = t.charCodeAt(i); return m;
   }));
+})().catch(e => { bufsP = null; throw e; });
+// 준비하는 동안은 화면이 잠깐씩 굳는다. 단계마다 쉬어서 대기 화면이 계속 움직이게 한다
+const loadModels = () => models ||= (async () => {
+  const bufs = await getFiles();
   const fs = {wasmLoaderPath: new URL('lib/vision_wasm_internal.js', document.baseURI).href, wasmBinaryPath: new URL('lib/vision_wasm_internal.wasm', document.baseURI).href};
   const make = async (C, b, o) => { for (const delegate of ['GPU', 'CPU']) try { return await C.createFromOptions(fs, {baseOptions: {modelAssetBuffer: b.slice(), delegate}, runningMode: 'VIDEO', ...o}); } catch (e) { if (delegate === 'CPU') throw e; } };
-  face = await make(FaceLandmarker, bufs[2], {numFaces: 2});
-  hand = await make(HandLandmarker, bufs[1], {numHands: 2});
-  seg = await make(ImageSegmenter, bufs[3], {outputConfidenceMasks: true, outputCategoryMask: false});
+  const step = (n, t) => { $('bar').firstElementChild.style.transform = `translateX(${(.85 + n * .05 - 1) * 100}%)`; $('ws').textContent = t; return nap(60); }, [c, x] = mk(256, 256); x.fillRect(0, 0, 256, 256);
+  await step(0, '얼굴 찾는 법 익히는 중'); face = await make(FaceLandmarker, bufs[2], {numFaces: 2}); await nap(); face.detectForVideo(c, 1);
+  await step(1, '손바닥 알아보는 중'); hand = await make(HandLandmarker, bufs[1], {numHands: 2}); await nap(); hand.detectForVideo(c, 1);
+  await step(2, '소품 꺼내는 중'); seg = await make(ImageSegmenter, bufs[3], {outputConfidenceMasks: true, outputCategoryMask: false}); await nap(); seg.segmentForVideo(c, 1).close?.(); bufsP = null; await step(3, '다 됐어요');
 })().catch(e => { models = null; throw e; });
+let waitStep = '', slowT;
+function waiting(step, title, sub) { waitStep = step; clearTimeout(slowT); const w = $('wait'); if (!step) { w.classList.add('bye'); setTimeout(() => { if (!waitStep) w.hidden = true; }, 380); return; } w.hidden = false; w.classList.remove('bye'); $('wt').textContent = title; $('ws').textContent = sub; $('bar').hidden = step !== 'load'; if (step === 'load') { progress(pct); slowT = setTimeout(() => { $('wt').textContent = '조금만 더 기다려 주세요'; }, 14000); } }
 
 // ---------- 무대. 좌표는 모두 W x H 기준이고, 작은 칸에는 줄여서 그린다
 const cv = $('cv'), cx = cv.getContext('2d');
-const mk = (w, h, o) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', o)]; };
+function mk(w, h, o) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', o)]; }
 let live = false, W = 810, H = 1080, B, key, src, isPhoto = false, stream, run = 0, busy = false, S = [], cur = 0, gridOn = true, mode = 'one';
 const A = {size: 1, x: 0, y: 0, zoom: 1};
 const [base, bx] = mk(W, H), [person, px] = mk(W, H), [det, dx] = mk(480, 360), [sc, sx] = mk(256, 256), [mc, mx] = mk(256, 256), [bp, bpx] = mk(270, 360, {willReadFrequently: true});
@@ -145,6 +154,7 @@ function letGo(p, vx, vy) { p.st = 0; p.to = null; p.free = 1; p.vx = vx + rr(-1
 function step(q, dt, t, small) {
   const e = q.e, f = main(); q.t += dt;
   if (e.rain && q.parts.length < (small ? 70 : 230)) { q.spawn += dt * e.rate * (small ? .7 : 1); while (q.spawn > 1) { addRain(q); q.spawn--; } }
+  if (e.big && !q.warm) { q.warm = 1; for (let i = 0; i < 4; i++) { addRain(q, 1); q.parts[i].y = rr(.05, .7) * H; } }
   if (e.big && (q.bigT += dt) > .3) { q.bigT = 0; addRain(q, 1); }
   const shake = faces.find(o => abs(o.vx) > o.w * 6.5); let stuck = 0;
   for (const p of q.parts) {
@@ -185,7 +195,7 @@ function blueprint() {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, a = min(x + 1, w - 1), b = max(x - 1, 0), n = min(y + 1, h - 1) * w, m = max(y - 1, 0) * w, e = hypot(g[y * w + a] - g[y * w + b], g[n + x] - g[m + x]), v = clamp((e - 9) / 42, 0, 1) * .95 + g[i] / 255 * .22; d[i * 4] = 24 + 231 * v; d[i * 4 + 1] = 70 + 185 * v; d[i * 4 + 2] = 178 + 77 * v; }
   bpx.putImageData(im, 0, 0);
 }
-function pill(c, txt, x, y, s) { c.font = `400 ${s}px ${DF}`; const w = c.measureText(txt).width + s * 1.3; x = clamp(x, w / 2 + 8, W - w / 2 - 8); y = clamp(y, s, H - s); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x - w / 2, y - s * .85, w, s * 1.7, s); c.fill(); c.fillStyle = B.bg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x, y + s * .04); }
+function pill(c, txt, x, y, s) { c.font = `700 ${s}px ${DF}`; const w = c.measureText(txt).width + s * 1.3; x = clamp(x, w / 2 + 8, W - w / 2 - 8); y = clamp(y, s, H - s); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x - w / 2, y - s * .85, w, s * 1.7, s); c.fill(); c.fillStyle = B.bg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x, y + s * .04); }
 const shade = (c, b, y) => { c.shadowColor = b ? 'rgba(0,0,0,.35)' : 'transparent'; c.shadowBlur = b; c.shadowOffsetY = y; };
 function draw(c, q, t, small) {
   const e = q.e, k = c.canvas.width / W, sh = !small, ox = A.x * W * .5, oy = -A.y * H * .5; c.setTransform(k, 0, 0, k, 0, 0); c.imageSmoothingQuality = small ? 'low' : 'medium';
@@ -239,13 +249,13 @@ function stop() { run++; stopRec(); stream?.getTracks().forEach(t => t.stop()); 
 const flag = v => { try { if (v === undefined) return sessionStorage.getItem('cam'); v ? sessionStorage.setItem('cam', v) : sessionStorage.removeItem('cam'); } catch (e) {} };
 let wantCam = false;
 function open(k) {
-  key = k; B = BOOTHS[k]; stop(); lucky = null; cur = 0; busy = false; document.body.style.setProperty('--c', B.bg);
-  $('bname').textContent = "Yura's Photo Booth : " + B.name; $('gt').textContent = B.gate; $('gi').src = `img/thumb_${k}.jpg`; $('load').hidden = $('help').hidden = true; $('count').textContent = ''; $('shot').disabled = $('flip').disabled = true;
-  $('tiles').innerHTML = B.fx.map((e, i) => `<div class="tile"><canvas></canvas><span>${e.name}</span><button data-i="${i}" aria-label="${e.name}"></button>${e.help ? `<button class="q" data-q="${i}" aria-label="${e.name} 설명">?</button>` : ''}</div>`).join(''); tc = [...document.querySelectorAll('.tile canvas')].map(c => c.getContext('2d'));
+  key = k; B = BOOTHS[k]; stop(); lucky = null; cur = 0; busy = false; 
+  $('bname').textContent = "Yura's Photo Booth : " + B.name; $('gt').textContent = B.gate; $('help').hidden = $('count').hidden = true; waitStep = ''; $('wait').hidden = true; $('shot').disabled = $('flip').disabled = true;
+  $('tiles').innerHTML = B.fx.map((e, i) => `<div class="tile"><canvas></canvas><span class="pill">${e.name}</span><button data-i="${i}" aria-label="${e.name}"></button>${e.help ? `<button class="q" data-q="${i}" aria-label="${e.name} 설명">?</button>` : ''}</div>`).join(''); tc = [...document.querySelectorAll('.tile canvas')].map(c => c.getContext('2d'));
   size(innerHeight > innerWidth); reset(); tuneReset(); toGrid(true); $('gate').hidden = false; gateMsg(flag() === k ? '카메라가 허용됐어요. 한 번만 더 눌러 주세요' : '카메라를 켜면 바로 시작돼요'); flag('');
-  tray(); show('booth'); loadModels().catch(() => {}); if (wantCam) { wantCam = false; $('cam').onclick(); }
+  tray(); show('booth'); getFiles().catch(() => {}); if (wantCam) { wantCam = false; $('cam').onclick(); }
 }
-function toGrid(g) { gridOn = g; $('tiles').hidden = !g; $('stage').hidden = g; $('flip').textContent = g ? '카메라로' : '효과 보기'; $('help').hidden = true; [...$('tiles').children].forEach((x, i) => x.toggleAttribute('data-on', i === cur)); const e = B.fx[cur]; $('hint').hidden = g || !e.help; $('hint').textContent = e.help || ''; clearTimeout(toGrid.t); toGrid.t = setTimeout(() => { $('hint').hidden = true; }, 4500); }
+function toGrid(g) { gridOn = g; $('tiles').hidden = !g; $('stage').hidden = g; $('flip').setAttribute('aria-pressed', g); $('help').hidden = true; [...$('tiles').children].forEach((x, i) => x.toggleAttribute('data-on', i === cur)); const e = B.fx[cur]; $('hint').hidden = g || !e.help; $('hint').textContent = e.help || ''; clearTimeout(toGrid.t); toGrid.t = setTimeout(() => { $('hint').hidden = true; }, 4500); }
 function choose(i) { cur = i; S[i] = fresh(B.fx[i]); toGrid(false); }
 $('tiles').onclick = e => { const d = e.target.dataset; if (d.q) { const s = B.fx[d.q].help, h = $('help'); h.hidden = !h.hidden && h.textContent === s; h.textContent = s; } else if (d.i && live) choose(+d.i); };
 $('help').onclick = () => { $('help').hidden = true; }; $('flip').onclick = () => { if (!busy && rec?.state !== 'recording') gridOn ? choose(cur) : toGrid(true); };
@@ -256,13 +266,13 @@ const WHY = {
 };
 // 화면부터 보여 주고, 소품과 추적은 준비되는 대로 얹는다
 async function begin(getSrc, photo) {
-  const k0 = key; gateMsg(photo ? '사진을 여는 중이에요' : '카메라를 켜는 중이에요. 허용을 눌러 주세요', true); let s;
-  try { s = await getSrc(); } catch (e) { console.warn(e); stop(); $('gate').hidden = false; $('load').hidden = true; gateMsg(`${WHY[e.name] || '카메라를 켜지 못했어요. 새로고침하고 다시 눌러 주세요'} (${e.name || '오류'})`); return; }
+  const k0 = key; gateMsg('', true); photo ? waiting('cam', '사진을 여는 중이에요', '') : waiting('cam', '카메라를 켜는 중이에요', '허용할지 물어보면 허용을 눌러 주세요'); let s;
+  try { s = await getSrc(); } catch (e) { console.warn(e); stop(); $('gate').hidden = false; waitStep = ''; $('wait').hidden = true; gateMsg(`${WHY[e.name] || '카메라를 켜지 못했어요. 새로고침하고 다시 눌러 주세요'} (${e.name || '오류'})`); return; }
   if ($('booth').hidden || key !== k0) { stop(); return; }
   flag(''); if (photo) { stream?.getTracks().forEach(t => t.stop()); stream = null; } src = s; isPhoto = !!photo; size((s.videoHeight || s.height) > (s.videoWidth || s.width)); reset(); gateMsg(''); $('gate').hidden = true; const id = ++run; live = false; loop(id);
-  $('lt').textContent = '소품을 꺼내는 중이에요'; $('load').hidden = false;
-  try { await Promise.all([loadModels(), imgReady]); if (id !== run) return; live = true; $('load').hidden = true; $('shot').disabled = $('flip').disabled = false; }
-  catch (e) { console.warn(e); if (id === run) $('lt').textContent = `효과를 불러오지 못했어요. 새로고침해 주세요 (${String(e.message || e).slice(0, 60)})`; }
+  if (!seg) waiting('load', '곧 시작해요', '효과를 준비하는 중'); await nap(80);
+  try { await Promise.all([loadModels(), imgReady]); if (id !== run) return; live = true; waiting(''); $('shot').disabled = $('flip').disabled = false; }
+  catch (e) { console.warn(e); if (id === run) { stop(); waitStep = ''; $('wait').hidden = true; $('gate').hidden = false; gateMsg(`효과를 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요 (${String(e.message || e).slice(0, 60)})`); } }
 }
 $('cam').onclick = () => begin(async () => {
   if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('', 'NotAllowedError');
@@ -283,13 +293,13 @@ const AD = {size: ['a-size', v => v / 100, v => v + '%'], y: ['a-y', v => v / 10
 function tuneSync() { for (const k in AD) { const [i, f, s] = AD[k], v = +$(i).value; A[k] = f(v); $(i).nextElementSibling.textContent = s(v); } }
 function tuneReset() { for (const k in AD) $(AD[k][0]).value = $(AD[k][0]).defaultValue; tuneSync(); }
 $('adj').oninput = tuneSync; $('a-reset').onclick = tuneReset; $('tune').onclick = () => { const h = $('adj').hidden = !$('adj').hidden; $('tune').setAttribute('aria-pressed', !h); };
-$('modes').onclick = e => { const m = e.target.dataset.m; if (!m || busy || rec?.state === 'recording') return; if (m === 'video' && !recType) return; mode = m; for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.m === m); };
+$('modes').onclick = e => { const m = e.target.closest('[data-m]')?.dataset.m; if (!m || busy || rec?.state === 'recording') return; if (m === 'video' && !recType) return; mode = m; for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.m === m); };
 
 // ---------- 찍기
 const wait = ms => new Promise(r => setTimeout(r, ms)), reel = []; // 찍은 것들. 페이지를 닫으면 사라진다
 async function snap(id) {
-  for (const n of [3, 2, 1]) { $('count').textContent = n; await wait(750); if (id !== run) return null; } $('count').textContent = '';
-  const [c, x] = mk(W, H); x.drawImage(cv, 0, 0); const f = faces[0]; $('flash').className = ''; void $('flash').offsetWidth; $('flash').className = 'on'; return {c, face: f && {x: f.x, y: f.y, w: f.w}};
+  const n = $('count'); n.hidden = false; for (let i = 0; i < 4; i++) { [...n.children].forEach((x, k) => x.classList.toggle('on', k === i)); await wait(i < 3 ? 800 : 160); if (id !== run) { n.hidden = true; return null; } }
+  const [c, x] = mk(W, H); x.drawImage(cv, 0, 0); const f = faces[0]; $('flash').className = ''; void $('flash').offsetWidth; $('flash').className = 'on'; setTimeout(() => { $('count').hidden = true; }, 200); return {c, face: f && {x: f.x, y: f.y, w: f.w}};
 }
 const jpg = c => new Promise(r => c.toBlob(r, 'image/jpeg', .93));
 const thumb = c => { const [m, y] = mk(116, 116), q = min(c.width, c.height); y.drawImage(c, (c.width - q) / 2, (c.height - q) / 2, q, q, 0, 0, 116, 116); return m.toDataURL('image/jpeg', .8); };
@@ -298,20 +308,20 @@ $('shot').onclick = async () => {
   if (busy) return; busy = true; $('shot').disabled = true; if (gridOn) choose(cur); const id = run, got = [];
   for (let i = 0; i < (mode === 'four' ? 4 : 1); i++) { const s = await snap(id); if (!s) { busy = false; return; } got.push(s); if (mode === 'four') { $('hint').hidden = false; $('hint').textContent = `${i + 1} / 4`; } await wait(450); }
   $('hint').hidden = true; busy = false; $('shot').disabled = false;
-  if (got.length === 1) add({blob: await jpg(got[0].c), th: thumb(got[0].c), name: 'photo.jpg'}); else { const it = {shots: got, booth: key, lucky, name: 'fourcut.jpg', th: thumb(got[0].c), tag: '네 컷'}; await strip(it); add(it); peek(it); }
+  if (got.length === 1) add({blob: await jpg(got[0].c), th: thumb(got[0].c), name: 'photo.jpg'}); else { const it = {shots: got, booth: key, lucky, name: 'fourcut.jpg', th: thumb(got[0].c), tag: 'four'}; await strip(it); add(it); peek(it); }
 };
 function add(it) { it.url = URL.createObjectURL(it.blob); reel.unshift(it); tray(); }
-function tray() { const t = $('tray'); t.innerHTML = reel.length ? '' : '<p>찍은 사진과 영상이 여기에 모여요</p>'; reel.forEach((it, i) => { const b = document.createElement('button'); b.style.backgroundImage = `url(${it.th})`; b.textContent = it.tag || ''; b.setAttribute('aria-label', `${reel.length - i}번째로 찍은 ${it.tag || '사진'} 보기`); b.onclick = () => peek(it); t.append(b); }); }
+function tray() { const t = $('tray'); t.innerHTML = reel.length ? '' : '<p>찍은 사진과 영상이 여기에 모여요</p>'; reel.forEach((it, i) => { const b = document.createElement('button'); b.style.backgroundImage = `url(${it.th})`; if (it.tag) b.innerHTML = $('i-' + it.tag).innerHTML; b.setAttribute('aria-label', `${reel.length - i}번째로 찍은 ${{four: '네 컷', video: '영상'}[it.tag] || '사진'} 보기`); b.onclick = () => peek(it); t.append(b); }); }
 
 // ---------- 영상
 const recType = self.MediaRecorder && cv.captureStream && ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
 if (!recType) document.querySelector('[data-m=video]').hidden = true;
 let rec, recT;
-function stopRec() { clearInterval(recT); if (rec?.state === 'recording') rec.stop(); $('shot').classList.remove('rec'); const s = $('shot').querySelector('b'); s?.remove(); }
+function stopRec() { clearInterval(recT); if (rec?.state === 'recording') rec.stop(); $('shot').classList.remove('rec'); $('timer').hidden = true; }
 function startRec() {
   const ch = [], r = rec = new MediaRecorder(cv.captureStream(30), {mimeType: recType, videoBitsPerSecond: 7e6}); r.ondataavailable = e => e.data.size && ch.push(e.data);
-  r.onstop = () => { const type = recType.split(';')[0]; if (ch.length) add({blob: new Blob(ch, {type}), th: thumb(cv), tag: '영상', video: true, name: 'video.' + (type.includes('mp4') ? 'mp4' : 'webm')}); };
-  r.start(500); let s = 0; const b = document.createElement('b'); b.textContent = '0초'; $('shot').append(b); $('shot').classList.add('rec'); recT = setInterval(() => { b.textContent = ++s + '초'; if (s >= 20) stopRec(); }, 1000);
+  r.onstop = () => { const type = recType.split(';')[0]; if (ch.length) add({blob: new Blob(ch, {type}), th: thumb(cv), tag: 'video', video: true, name: 'video.' + (type.includes('mp4') ? 'mp4' : 'webm')}); };
+  r.start(500); let s = 0; const b = $('timer'); b.textContent = '0:00'; b.hidden = false; $('hint').hidden = true; $('shot').classList.add('rec'); recT = setInterval(() => { b.textContent = '0:' + String(++s).padStart(2, '0'); if (s >= 20) stopRec(); }, 1000);
 }
 
 // ---------- 증서와 한 장 만들기
@@ -320,26 +330,26 @@ function card(c, X, Y, w, item) {
   const h = w * .6, s = w / 1000, B = BOOTHS[item.booth], arch = item.booth === 'arch', nm = $('name').value.trim() || '○○○', it = item.lucky || (arch ? '무사 생존' : '온갖 복');
   c.save(); c.translate(X, Y); c.scale(s, s); c.beginPath(); c.roundRect(0, 0, 1000, 600, 30); c.clip(); c.fillStyle = arch ? '#fdfbf2' : '#f8f7ee'; c.fillRect(0, 0, 1000, 600);
   c.globalAlpha = .09; for (let i = 0; i < 9; i++) sprite(c, B.back, i, 120 + (i % 5) * 200, 210 + floor(i / 5) * 230, 270, i); c.globalAlpha = 1;
-  c.fillStyle = arch ? '#0f2f80' : '#174a34'; c.fillRect(0, 0, 1000, 118); c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.font = `400 56px ${DF}`; c.fillText(arch ? '건축과 생존 면허증' : '새해 복 수령증', 44, 62);
+  c.fillStyle = arch ? '#0f2f80' : '#174a34'; c.fillRect(0, 0, 1000, 118); c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.font = `800 56px ${DF}`; c.fillText(arch ? '건축과 생존 면허증' : '새해 복 수령증', 44, 62);
   c.textAlign = 'right'; c.font = `700 24px ${TF}`; c.fillText(arch ? '평생 유효' : '2027년 한정', 956, 62);
   const W = item.shots[0].c.width, H = item.shots[0].c.height; c.save(); c.beginPath(); c.roundRect(44, 156, 262, 336, 16); c.clip(); c.fillStyle = B.accent; c.fillRect(44, 156, 262, 336);
   const p = item.shots[0], f = p.face || {x: W / 2, y: H * .45, w: W * .25}, cw = min(f.w * 2.5, W, H * .78), ch = cw * 336 / 262, ox = clamp(f.x - cw / 2, 0, W - cw), oy = clamp(f.y - ch * .56, 0, H - ch); c.drawImage(p.c, ox, oy, cw, ch, 44, 156, 262, 336); c.restore();
   const rows = arch ? [['성명', nm], ['면허 종류', '제1종 밤샘 보통'], ['보유 모형', it], ['조건', '마감 전날에는 꼭 잘 것']] : [['받는 분', nm], ['올해의 복', it], ['유효 기간', '2027. 1. 1 ~ 12. 31'], ['주의', '나눌수록 커질 수 있음']];
   c.textAlign = 'left'; rows.forEach(([a, b], i) => { const y = 186 + i * 82; c.fillStyle = B.bg; c.font = `700 23px ${TF}`; c.fillText(a, 346, y); c.fillStyle = '#17171a'; c.font = `700 ${i ? 31 : 40}px ${TF}`; c.fillText(b, 474, y); c.fillStyle = 'rgba(0,0,0,.13)'; c.fillRect(346, y + 40, 608, 2); });
   c.fillStyle = '#17171a'; c.font = `500 23px ${TF}`; c.fillText(`발급일 ${day()}`, 44, 542); c.fillText("Yura's Photo Booth", 474, 542);
-  c.translate(860, 520); c.rotate(-.16); c.strokeStyle = c.fillStyle = '#d4231c'; c.lineWidth = 6; c.globalAlpha = .88; c.beginPath(); c.roundRect(-56, -56, 112, 112, 14); c.stroke(); c.textAlign = 'center'; c.font = `400 42px ${DF}`; c.fillText(arch ? '생존' : '복복', 0, -20); c.fillText(arch ? '확인' : '복복', 0, 26); c.restore(); return h;
+  c.translate(860, 520); c.rotate(-.16); c.strokeStyle = c.fillStyle = '#d4231c'; c.lineWidth = 6; c.globalAlpha = .88; c.beginPath(); c.roundRect(-56, -56, 112, 112, 14); c.stroke(); c.textAlign = 'center'; c.font = `800 42px ${DF}`; c.fillText(arch ? '생존' : '복복', 0, -20); c.fillText(arch ? '확인' : '복복', 0, 26); c.restore(); return h;
 }
 async function strip(it) {
-  await Promise.all([document.fonts.load(`400 40px "Gasoek One"`, '건축과생존 새해복수령증면허'), document.fonts.load(`700 30px "IBM Plex Sans KR"`, '성명')]).catch(() => {});
+  await Promise.all([document.fonts.load(`800 40px "Pretendard Variable"`, '건축과생존 새해복수령증면허 많이받으세요기록 성명종류보유모형조건 ' + $('name').value)]).catch(() => {});
   const w0 = it.shots[0].c.width, h0 = it.shots[0].c.height, P = 40, G = 20, FW = 1080, cw = (FW - P * 2 - G) / 2, ch = cw * h0 / w0, cardH = (FW - P * 2) * .6, [c, x] = mk(FW, round(P + ch * 2 + G * 2 + cardH + 104)), Z = BOOTHS[it.booth];
   x.fillStyle = Z.bg; x.fillRect(0, 0, c.width, c.height);
   it.shots.forEach((s, i) => { const X = P + (i % 2) * (cw + G), Y = P + floor(i / 2) * (ch + G); x.save(); x.beginPath(); x.roundRect(X, Y, cw, ch, 14); x.clip(); x.drawImage(s.c, X, Y, cw, ch); x.restore(); });
-  card(x, P, P + ch * 2 + G * 2, FW - P * 2, it); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = `400 36px ${DF}`; x.fillText(Z.foot, FW / 2, c.height - 50); it.blob = await jpg(c);
+  card(x, P, P + ch * 2 + G * 2, FW - P * 2, it); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = `800 36px ${DF}`; x.fillText(Z.foot, FW / 2, c.height - 50); it.blob = await jpg(c);
 }
 
 // ---------- 크게 보기와 저장
 let now;
-function peek(it) { now = it; const m = document.createElement(it.video ? 'video' : 'img'); m.src = it.url; if (it.video) { m.controls = m.loop = m.playsInline = m.muted = m.autoplay = true; } else m.alt = '찍은 사진'; $('media').replaceChildren(m); $('nm').hidden = !it.shots; $('msg').textContent = it.video ? '' : '저장이 안 되면 사진을 길게 눌러 저장하세요'; if (!$('pop').open) $('pop').showModal(); }
+function peek(it) { now = it; const m = document.createElement(it.video ? 'video' : 'img'); m.src = it.url; if (it.video) { m.controls = m.loop = m.playsInline = m.muted = m.autoplay = true; } else m.alt = '찍은 사진'; $('media').replaceChildren(m); $('nm').hidden = !it.shots; $('pt').textContent = it.video ? '영상' : it.shots ? '네 컷' : '사진'; $('msg').textContent = it.video ? '' : '저장이 안 되면 사진을 길게 눌러 저장하세요'; if (!$('pop').open) $('pop').showModal(); }
 let nt; const redo = async it => { await strip(it); URL.revokeObjectURL(it.url); it.url = URL.createObjectURL(it.blob); if (now === it) $('media').firstChild.src = it.url; };
 $('name').oninput = () => { clearTimeout(nt); nt = setTimeout(() => redo(now), 250); };
 $('shut').onclick = () => $('pop').close(); $('pop').onclose = () => $('media').replaceChildren(); $('del').onclick = () => { reel.splice(reel.indexOf(now), 1); URL.revokeObjectURL(now.url); $('pop').close(); tray(); };
