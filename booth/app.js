@@ -86,7 +86,7 @@ function waiting(step, title, sub) { waitStep = step; clearTimeout(slowT); const
 const cv = $('cv'), cx = cv.getContext('2d');
 function mk(w, h, o) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', o)]; }
 let live = false, W = 810, H = 1080, B, key, src, isPhoto = false, stream, run = 0, busy = false, S = [], cur = 0, gridOn = true, mode = 'one';
-const A = {size: 1, x: 0, y: 0, zoom: 1};
+const A = {beauty: .45, size: 1, x: 0, y: 0, zoom: 1};
 const [base, bx] = mk(W, H), [person, px] = mk(W, H), [det, dx] = mk(480, 360), [sc, sx] = mk(256, 256), [mc, mx] = mk(256, 256), [bp, bpx] = mk(270, 360, {willReadFrequently: true});
 const [mc2, ms] = mk(144, 144); // 윤곽 계단을 부드럽게
 const MASK = new Float32Array(65536), mimg = mx.createImageData(256, 256); mimg.data.fill(255);
@@ -107,12 +107,13 @@ function track(t) {
     const p = i => [l[i].x * W, l[i].y * H], a = p(234), b = p(454), top = p(10), chin = p(152), nose = p(1);
     const w = hypot(b[0] - a[0], b[1] - a[1]), h = hypot(chin[0] - top[0], chin[1] - top[1]);
     return {x: (top[0] + chin[0]) / 2, y: (top[1] + chin[1]) / 2, tx: top[0], ty: top[1], w: max(w, h * .68), h, roll: Math.atan2(chin[0] - top[0], chin[1] - top[1]) * -1, yaw: ((nose[0] - a[0]) / ((b[0] - a[0]) || 1) - .5) * 1.9, seen: t, vx: 0, vy: 0, mouth: hypot(p(13)[0] - p(14)[0], p(13)[1] - p(14)[1]) / (h || 1),
+      geo: [OVAL.map(p), LIPS.map(p), ...BROWS.map(b => b.map(p)), p(50), p(280), p(117), p(346)],
       eyes: [[[33, 246, 161, 160, 159, 158, 157, 173, 133], [33, 7, 163, 144, 145, 153, 154, 155, 133], 105], [[362, 398, 384, 385, 386, 387, 388, 466, 263], [362, 382, 381, 380, 374, 373, 390, 249, 263], 334]].map(([u, l, br]) => ({up: u.map(p), lo: l.map(p), brow: p(br)}))};
   });
   const nx = [];
   for (const f of fr) {
     const o = faces.filter(o => !nx.includes(o)).sort((p, q) => hypot(p.x - f.x, p.y - f.y) - hypot(q.x - f.x, q.y - f.y))[0];
-    if (o && hypot(o.x - f.x, o.y - f.y) < f.w * 1.4) { const dt = max(.012, (t - o.seen) / 1000); f.vx = (f.x - o.x) / dt; f.vy = (f.y - o.y) / dt; for (const k in f) o[k] = k === 'seen' ? t : k === 'eyes' ? f[k] : o[k] + (f[k] - o[k]) * .6; nx.push(o); } else nx.push(f);
+    if (o && hypot(o.x - f.x, o.y - f.y) < f.w * 1.4) { const dt = max(.012, (t - o.seen) / 1000); f.vx = (f.x - o.x) / dt; f.vy = (f.y - o.y) / dt; for (const k in f) o[k] = k === 'seen' ? t : typeof f[k] === 'object' ? f[k] : o[k] + (f[k] - o[k]) * .6; nx.push(o); } else nx.push(f);
   }
   faces = nx.concat(faces.filter(o => !nx.includes(o) && t - o.seen < 350));
   if (tick % 2) readHands(hand.detectForVideo(det, t).landmarks, t); else {
@@ -184,6 +185,27 @@ function step(q, dt, t, small) {
 function grab() {
   const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height; if (!sw) return false;
   const k = max(W / sw, H / sh) * A.zoom, w = sw * k, h = sh * k; bx.save(); if (!isPhoto) { bx.translate(W, 0); bx.scale(-1, 1); } bx.drawImage(src, (W - w) / 2, (H - h) * .42, w, h); bx.restore(); return true;
+}
+// 살짝 보정: 얼굴형은 건드리지 않고 피부 결, 그늘, 혈색만 다듬는다. 세기는 A.beauty (0~1)
+const OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109], LIPS = [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146], BROWS = [[70, 63, 105, 66, 107, 55, 65, 52, 53, 46], [300, 293, 334, 296, 336, 285, 295, 282, 283, 276]];
+const [b1, b1x] = mk(10, 10), [b2, b2x] = mk(10, 10), [sk, skx] = mk(10, 10), [fm, fmx] = mk(10, 10);
+function beautify() {
+  const v = A.beauty; if (!v || !faces.length) return; const q = 4, w = round(W / q), h = round(H / q); if (sk.width !== w) { for (const c of [b1, sk]) { c.width = w; c.height = h; } b2.width = round(w / 3); b2.height = round(h / 3); fm.width = round(w / 3); fm.height = round(h / 3); }
+  for (const c of [b1x, b2x, skx, fmx]) c.imageSmoothingQuality = 'high'; b1x.drawImage(base, 0, 0, w, h); b2x.drawImage(b1, 0, 0, b2.width, b2.height);
+  // 피부만 남는 마스크. 아주 작게 그려서 가장자리가 저절로 부드러워진다
+  const z = fm.width / W, poly = (l, k = 1) => { const cx0 = l.reduce((s, p) => s + p[0], 0) / l.length, cy0 = l.reduce((s, p) => s + p[1], 0) / l.length; fmx.beginPath(); l.forEach((p, i) => fmx[i ? 'lineTo' : 'moveTo'](cx0 + (p[0] - cx0) * k, cy0 + (p[1] - cy0) * k)); fmx.closePath(); fmx.fill(); };
+  fmx.setTransform(1, 0, 0, 1, 0, 0); fmx.clearRect(0, 0, fm.width, fm.height); fmx.setTransform(z, 0, 0, z, 0, 0); fmx.fillStyle = '#fff'; for (const f of faces) poly(f.geo[0], .96);
+  fmx.globalCompositeOperation = 'destination-out'; for (const f of faces) { poly(f.geo[1], 1.06); poly(f.geo[2], 1.05); poly(f.geo[3], 1.05); for (const e of f.eyes) poly([...e.up, ...e.lo.slice().reverse()], 1.3); } fmx.globalCompositeOperation = 'source-over';
+  const skin = () => { skx.globalCompositeOperation = 'copy'; skx.drawImage(fm, 0, 0, w, h); skx.globalCompositeOperation = 'source-in'; };
+  bx.save(); bx.imageSmoothingQuality = 'high';
+  skin(); skx.drawImage(b2, 0, 0, w, h); bx.globalAlpha = .55 * v; bx.globalCompositeOperation = 'lighten'; bx.drawImage(sk, 0, 0, W, H); bx.globalAlpha = .38 * v; bx.globalCompositeOperation = 'source-over'; bx.drawImage(sk, 0, 0, W, H); // 결
+  skin(); skx.fillStyle = '#fff1ea'; skx.fillRect(0, 0, w, h); bx.globalAlpha = .26 * v; bx.globalCompositeOperation = 'soft-light'; bx.drawImage(sk, 0, 0, W, H); // 얼굴 조명
+  const glow = (p, rx, ry, col, al, op) => { const g = bx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${col},${al * v})`); g.addColorStop(1, `rgba(${col},0)`); bx.save(); bx.globalAlpha = 1; bx.globalCompositeOperation = op; bx.translate(...p); bx.scale(rx, ry); bx.fillStyle = g; bx.beginPath(); bx.arc(0, 0, 1, 0, 7); bx.fill(); bx.restore(); };
+  for (const f of faces) {
+    for (const p of [f.geo[4], f.geo[5]]) glow(p, f.w * .2, f.w * .14, '255,96,110', .34, 'soft-light'); for (const p of [f.geo[6], f.geo[7]]) glow(p, f.w * .15, f.w * .07, '255,238,226', .5, 'soft-light'); // 볼, 눈 밑
+    bx.globalAlpha = .34 * v; bx.globalCompositeOperation = 'soft-light'; bx.fillStyle = '#e0384f'; bx.beginPath(); f.geo[1].forEach((p, i) => bx[i ? 'lineTo' : 'moveTo'](...p)); bx.closePath(); bx.fill(); // 입술
+  }
+  bx.globalAlpha = .1 * v; bx.globalCompositeOperation = 'screen'; bx.drawImage(b2, 0, 0, W, H); bx.globalAlpha = .16 * v; bx.globalCompositeOperation = 'soft-light'; bx.fillStyle = '#fff4ec'; bx.fillRect(0, 0, W, H); bx.restore();
 }
 function cutPerson() { px.globalCompositeOperation = 'copy'; px.drawImage(base, 0, 0); px.globalCompositeOperation = 'destination-in'; px.imageSmoothingQuality = 'high'; ms.globalCompositeOperation = 'copy'; ms.imageSmoothingQuality = 'high'; ms.drawImage(mc, 0, 0, 144, 144); px.drawImage(mc2, 0, 0, W, H); px.globalCompositeOperation = 'source-over'; }
 function blueprint() {
@@ -317,7 +339,7 @@ const behind = e => e.pile || e.crown || e.orbit || e.say || e.night || e.master
 let tc = [], turn = 0;
 function loop(id) {
   if (id !== run) return; requestAnimationFrame(() => loop(id)); const t = performance.now(); if (t - last < 15) return; last = t; if (!grab()) return;
-  if (live) { tick++; try { track(t); } catch (e) { if (tick < 5) console.warn(e); } }
+  if (live) { tick++; try { track(t); } catch (e) { if (tick < 5) console.warn(e); } beautify(); }
   const go = (q, c, small) => { const dt = min(small ? .12 : .05, (t - (q.last || t - 16)) / 1000); q.last = t; step(q, dt, t, small); if (q.e.blue) blueprint(); draw(c, q, t, small); };
   const raw = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(base, 0, 0, c.canvas.width, c.canvas.height); };
   if (gridOn) { if (live) { const L = [0, 1, 2].slice(0, S.length).map(() => turn++ % S.length); if (hasMask && L.some(i => behind(S[i].e))) cutPerson(); for (const i of L) go(S[i], tc[i], true); } else tc.forEach(raw); }
@@ -371,7 +393,7 @@ function route() { const k = location.hash.slice(1); if (BOOTHS[k]) open(k); els
 addEventListener('hashchange', route);
 
 // ---------- 조절
-const AD = {size: ['a-size', v => v / 100, v => v + '%'], y: ['a-y', v => v / 100, v => v], x: ['a-x', v => v / 100, v => v], zoom: ['a-zoom', v => v / 100, v => (v / 100).toFixed(1) + '배']};
+const AD = {beauty: ['a-beauty', v => v / 100, v => v], size: ['a-size', v => v / 100, v => v + '%'], y: ['a-y', v => v / 100, v => v], x: ['a-x', v => v / 100, v => v], zoom: ['a-zoom', v => v / 100, v => (v / 100).toFixed(1) + '배']};
 function tuneSync() { for (const k in AD) { const [i, f, s] = AD[k], v = +$(i).value; A[k] = f(v); $(i).nextElementSibling.textContent = s(v); } }
 function tuneReset() { for (const k in AD) $(AD[k][0]).value = $(AD[k][0]).defaultValue; tuneSync(); }
 $('adj').oninput = tuneSync; $('a-reset').onclick = tuneReset; $('tune').onclick = () => { const h = $('adj').hidden = !$('adj').hidden; $('tune').setAttribute('aria-pressed', !h); };
