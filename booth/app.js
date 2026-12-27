@@ -171,8 +171,8 @@ function step(q, dt, t, small) {
         if (bodyAt(p.x, p.y) > .5 && !nearFace(p.x, p.y)) { p.st = 1; p.a = 0; p.f = faces.slice().sort((a, b) => hypot(a.x - p.x, a.y - p.y) - hypot(b.x - p.x, b.y - p.y))[0]; if (p.f) { p.ox = (p.x - p.f.x) / p.f.w; p.oy = (p.y - p.f.y) / p.f.w; } p.to = null; continue; } p.to = null;
       }
     } else { p.vy += ((p.free ? 1500 : 420) - p.vy * (p.free ? 1.2 : 1.6)) * dt; p.vx += sin(t / 400 + p.ph) * 260 * dt - p.vx * .6 * dt; }
-    for (const o of faces) { const ex = p.x - o.x, ey = p.y - o.y, R = o.w * .62 + p.s * .42; if (abs(ex) < R && ey > -o.h * .9 - p.s * .4 && ey < o.h * .62 + p.s * .3) p.vx += (ex < 0 ? -1 : 1) * 5200 * (1 - abs(ex) / R) * dt; }
-    p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt;
+    for (const o of faces) { const ex = p.x - o.x, ey = p.y - o.y, R = o.w * .62 + p.s * (p.big ? .1 : .42); if (abs(ex) < R && ey > -o.h * .9 - p.s * .4 && ey < o.h * .62 + p.s * .3) p.vx += (ex < 0 ? -1 : 1) * 5200 * (1 - abs(ex) / R) * dt; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; if (p.big) p.x = clamp(p.x, p.s * .12, W - p.s * .12);
   }
   q.parts = q.parts.filter(p => p.y < H + p.s); if (stuck > (small ? 45 : e.rate > 50 ? 170 : 95)) letGo(q.parts.find(p => p.st), 0, 0);
   for (const s of q.fx) { s.vy += 1400 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.t -= dt; } q.fx = q.fx.filter(s => s.t > 0);
