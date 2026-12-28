@@ -8,7 +8,7 @@ const $ = i => document.getElementById(i), {PI, min, max, abs, hypot, random, fl
 const rr = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)], clamp = (v, a, b) => max(a, min(b, v));
 
 // 소품 시트: [장 수, 한 장의 픽셀 크기]
-const SHEETS = {wing: [1, 1472], lambkin: [1, 552], note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], lamb: [1, 736], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], ruler: [1, 640], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
+const SHEETS = {wing: [1, 1472], lambkin: [1, 553], note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], lamb: [1, 736], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], ruler: [1, 640], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
 const HATS = {lamb: {wrap: 1}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {photo: 1.39}, cap: {ext: 2.25, off: .35, k: .5}};
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
@@ -39,7 +39,7 @@ const BOOTHS = {
     ]
   }
 };
-const DF = '"Pretendard Variable",-apple-system,"Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif', TF = DF;
+const DF = '"Pretendard Variable",-apple-system,"Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif', TF = '-apple-system,BlinkMacSystemFont,"SF Pro Display","Apple SD Gothic Neo","Pretendard Variable",sans-serif'; // TF: 애플 기기에서는 진짜 SF Pro
 
 // ---------- 이미지
 const IMG = {}, IMGP = {}, imgReady = b => Promise.all(BOOTHS[b].img.map(k => IMGP[k] ||= (async () => { const i = new Image(); i.src = `img/${k}.webp`; await i.decode(); IMG[k] = i; })().catch(e => { delete IMGP[k]; throw e; })));
@@ -322,22 +322,22 @@ function saveDraw(c, q, t, small) {
 }
 // ---------- 2027 will be my year: 지난 해는 줄 긋고, 올해만 남긴다
 function yearDraw(c, small) {
-  const m = min(W, H), z = m * (small ? .07 : .045), lh = z * 1.24, x = small ? W * .94 : W * .965, y0 = H * (small ? .62 : .935) - lh * 4; c.save(); c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.font = `700 ${z}px ${DF}`; c.fillStyle = '#ffd9f4'; c.shadowColor = 'rgba(60,10,45,.4)'; c.shadowBlur = small ? 0 : z * .2;
+  const m = min(W, H), z = m * (small ? .07 : .045), lh = z * 1.24, x = small ? W * .94 : W * .965, y0 = H * (small ? .62 : .935) - lh * 4; c.save(); c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.font = `700 ${z}px ${TF}`; c.fillStyle = '#ffd9f4'; c.shadowColor = 'rgba(60,10,45,.4)'; c.shadowBlur = small ? 0 : z * .2;
   for (let i = 0; i < 5; i++) { const s = `${2023 + i} will be my year`, y = y0 + lh * i; c.fillText(s, x, y); if (i < 4) c.fillRect(x - c.measureText(s).width - z * .14, y - z * .33, c.measureText(s).width + z * .28, z * .085); } c.restore();
 }
 // ---------- me: 시계처럼 둘러선 비전보드. 손가락이 닿은 단어만 2027 올해의 색(Aqua Splash)이 된다
 const WISH = [['soft life', .052], ['glow up', .046], ['self love', .04], ['travel', .044], ['inner peace', .038], ['in love', .046], ['luck', .056], ['abundance', .04], ['dream job', .044], ['pilates', .038], ['clear skin', .042], ['good hair', .04]], AQUA = [133, 206, 209], WHITE = [255, 255, 255];
 function wishBoxes(c, small) {
   const m = min(W, H), k = small ? 1.3 : 1.14, tall = W < H, rx = tall ? W * .4 : H * .56, ry = H * (small ? .3 : tall ? .41 : .4), cy0 = H * (small ? .46 : .49);
-  return WISH.map(([s, z0], i) => { const z = m * z0 * k, an = i * PI / 6; c.font = `600 ${z}px ${DF}`; const hw = c.measureText(s).width / 2, pad = m * .025; return {s, z, hw, x: clamp(W / 2 + sin(an) * rx, hw + pad, W - hw - pad), y: cy0 - cos(an) * ry}; });
+  return WISH.map(([s, z0], i) => { const z = m * z0 * k, an = i * PI / 6; c.font = `600 ${z}px ${TF}`; const hw = c.measureText(s).width / 2, pad = m * .025; return {s, z, hw, x: clamp(W / 2 + sin(an) * rx, hw + pad, W - hw - pad), y: cy0 - cos(an) * ry}; });
 }
 function wishAt(L, x, y) { let b = -1, bd = 1e9; const m = min(W, H); L.forEach((o, i) => { const dx = max(0, abs(x - o.x) - o.hw), dy = max(0, abs(y - o.y) - o.z * .5), d = hypot(dx, dy); if (d < m * .035 && d < bd) { bd = d; b = i; } }); return b; }
 function meDraw(c, q, t, small) {
   const m = min(W, H), f = main(); c.save(); c.textBaseline = 'middle'; c.textAlign = 'center'; const L = wishBoxes(c, small); q.mix ||= L.map(() => 0);
   if (small) q.pick = floor(t / 900) % 12; else { for (const h of hands) if (h.l && t - h.seen < 60) { const n = wishAt(L, ...h.l[8]); if (n >= 0) { q.pick = n; break; } } if (rub) { const n = wishAt(L, rub.x, rub.y); if (n >= 0) q.pick = n; } }
   c.shadowColor = 'rgba(70,40,65,.38)';
-  L.forEach((o, i) => { const v = q.mix[i] += ((q.pick === i ? 1 : 0) - q.mix[i]) * (small ? .6 : .28), b = WHITE, z = o.z * (1 + .16 * v); c.font = `${v > .5 ? 700 : 600} ${z}px ${DF}`; c.shadowBlur = small ? 0 : z * .24; c.fillStyle = `rgb(${b.map((n, k) => round(n + (AQUA[k] - n) * v))})`; c.fillText(o.s, o.x, o.y); });
-  const z = m * .11; c.font = `700 ${z}px ${DF}`; c.shadowBlur = small ? 0 : z * .16; c.fillStyle = '#fff'; c.fillText('me', clamp(f.x, W * .3, W * .7), min(f.y + f.h * 1.05, H * (small ? .62 : .765))); c.restore();
+  L.forEach((o, i) => { const v = q.mix[i] += ((q.pick === i ? 1 : 0) - q.mix[i]) * (small ? .6 : .28), b = WHITE, z = o.z * (1 + .16 * v); c.font = `${v > .5 ? 700 : 600} ${z}px ${TF}`; c.shadowBlur = small ? 0 : z * .24; c.fillStyle = `rgb(${b.map((n, k) => round(n + (AQUA[k] - n) * v))})`; c.fillText(o.s, o.x, o.y); });
+  const z = m * .072; c.font = `700 ${z}px ${TF}`; c.shadowBlur = small ? 0 : z * .16; c.fillStyle = '#fff'; c.fillText('me', clamp(f.x, W * .3, W * .7), min(f.y + f.h * 1.05, H * (small ? .62 : .765))); c.restore();
 }
 // ---------- 2026 → 2027: 해가 뜨고, 6 과 7 이 두 손에서 번갈아 오르내린다
 const sunRise = (q, small) => small ? 1 : 1 - Math.pow(1 - clamp(q.t / 3.2, 0, 1), 3);
@@ -365,18 +365,20 @@ function sixDraw(c, q, t, small) {
     else { tx = home[i]; ty = by + (i ? 1 : -1) * bob * H * .05; k = small ? 1 : .16; }
     p.x += (clamp(tx, w * .5, W - w * .5) - p.x) * ease(k); p.y += (lim(ty) - p.y) * ease(k);
   });
-  const put = (d, x, y, col, r = 0) => { c.save(); c.translate(x, y); c.rotate(r); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `700 ${fz}px ${DF}`; c.shadowColor = 'rgba(70,20,60,.32)'; c.shadowBlur = small ? 0 : fz * .13; c.fillStyle = col; c.fillText(d, 0, h / 2); c.restore(); };
+  const put = (d, x, y, col, r = 0) => { c.save(); c.translate(x, y); c.rotate(r); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `700 ${fz}px ${TF}`; c.shadowColor = 'rgba(70,20,60,.32)'; c.shadowBlur = small ? 0 : fz * .13; c.fillStyle = col; c.fillText(d, 0, h / 2); c.restore(); };
   const lean = (P[0].y - P[1].y) / H * .3; ['2', '0', '2'].forEach((d, i) => put(d, x0 + step1 * i + w * .1, by, '#fff4fb')); put('6', P[0].x, P[0].y, '#cdbcff', lean); put('7', P[1].x, P[1].y, '#ffb9e4', lean);
 }
 // ---------- angel: 등 뒤 깃털 날개, 뛰노는 아기 양, 하얀 반짝이
 const GLINT = (() => { const [c, x] = mk(96, 96); x.translate(48, 48); const g = x.createRadialGradient(0, 0, 0, 0, 0, 46); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(.35, 'rgba(255,250,255,.18)'); g.addColorStop(1, 'rgba(255,250,255,0)'); x.fillStyle = g; x.fillRect(-48, -48, 96, 96); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, r = i % 2 ? 5 : 44; x[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r); } x.fill(); return c; })();
 // 고르게 흩어진 자리 (황금비 수열)
 const DOTS = Array.from({length: 64}, (_, i) => ({x: (i * .754877 + .13) % 1, y: (i * .569840 + .41) % 1, s: .014 + .03 * Math.pow((i * .381966) % 1, 2.2), p: i * 2.4, v: .7 + (i * .618) % 1 * .9}));
-// 양 두 마리는 원래 사진처럼 붙어서, 구름 위에 뜬 듯 천천히만 움직인다. 발끝까지 화면 안에
+// 양쪽 아래에 한 마리씩, 발끝까지 화면 안에. 같은 박자로 천천히 떠 있다
 function lambs(c, t, small) {
-  const m = min(W, H), h = m * (small ? .5 : .43), s = h * 552 / 760, b = sin(t / 1500), x = small ? W * .3 : m * .035 + s / 2, y = H * (small ? .8 : 1) - m * .035 - (b + 1) * m * .009; c.save(); c.translate(x, y);
-  c.save(); c.scale(1, .2); const g = c.createRadialGradient(0, 0, 0, 0, 0, s * .72); g.addColorStop(0, 'rgba(255,255,255,.62)'); g.addColorStop(.6, 'rgba(255,255,255,.26)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * .72, 0, 7); c.fill(); c.restore();
-  c.rotate(sin(t / 2100) * .012); c.shadowColor = 'rgba(80,80,110,.3)'; c.shadowBlur = small ? 0 : m * .014; c.shadowOffsetY = m * .004; c.drawImage(IMG.lambkin, -s / 2, -h + h * .012, s, h); c.restore();
+  const m = min(W, H); for (const [side, k] of [[-1, .4], [1, .32]]) {
+    const s = m * k * (small ? 1.1 : 1), h = s * 700 / 553, x = W / 2 + side * (W / 2 - s * .5 - m * (small ? -.02 : .012)), y = H * (small ? .8 : 1) - m * (side > 0 ? .05 : .03) - (sin(t / 1500) + 1) * m * .008; c.save(); c.translate(x, y);
+    c.save(); c.scale(1, .17); const g = c.createRadialGradient(0, 0, 0, 0, 0, s * .62); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(.6, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * .62, 0, 7); c.fill(); c.restore();
+    c.scale(-side, 1); c.shadowColor = 'rgba(80,80,110,.3)'; c.shadowBlur = small ? 0 : m * .014; c.shadowOffsetY = m * .004; c.drawImage(IMG.lambkin, -s / 2, -h * 671 / 700, s, h); c.restore();
+  }
 }
 function angelBack(c, t, small) {
   const m = min(W, H); for (const f of faces.length ? faces : [main()]) {
