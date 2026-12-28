@@ -51,12 +51,14 @@ function sprite(c, k, i, x, y, size, rot = 0) {
 }
 
 // ---------- 첫 화면 카드
-const cards = Object.entries(BOOTHS).map(([k, b]) => `<button class="card" data-go="${k}" style="--k:${b.bg}"><img src="img/thumb_${k}.jpg?2" alt="">${b.year ? `<i class="yr">${b.year}</i>` : ''}${b.tag ? `<b>${b.tag}</b>` : ''}<span class="pill">${b.name}</span></button>`);
+const cards = Object.entries(BOOTHS).map(([k, b]) => `<button class="card" data-go="${k}" style="--k:${b.bg}"><img src="img/thumb_${k}.jpg?3" alt="">${b.year ? `<i class="yr">${b.year}</i>` : ''}${b.tag ? `<b>${b.tag}</b>` : ''}<span class="pill">${b.name}</span></button>`);
 cards.push('<div class="card soon"><img src="img/soon.webp" alt=""><p>곧 열려요</p></div>'); $('grid').innerHTML = cards.join('');
 
 // ---------- 추적 모델
 // 구글 MediaPipe 엔진과 모델. gzip 으로 줄여 담았다(확장자만 wasm). 못 풀면 원본을 받는다
+fetch('lib/vision_wasm_internal.js').catch(() => {});
 const FILES = {engine: ['vision_wasm_internal.wasm', 2889819], face: ['face_landmarker.json', 2498380], seg: ['selfie_segmenter.json', 212154], hand: ['hand_landmarker.json', 5823840]}, BASE = ['engine', 'face', 'seg'];
+let faceOk; const faceP = new Promise(r => { faceOk = r; });
 let bufsP, models, face, hand, seg, handP, fs, make, handFile;
 const nap = (ms = 40) => new Promise(r => setTimeout(r, ms));
 let pct = 0; const progress = p => { pct = p; $('bar').firstElementChild.style.transform = `translateX(${(p * .85 - 1) * 100}%)`; if (waitStep === 'load') $('ws').textContent = p < 1 ? `얼굴 인식 준비 중 ${round(p * 100)}%` : '거의 다 됐어요'; };
@@ -78,9 +80,9 @@ const loadModels = () => models ||= (async () => {
   // 이미 받은 엔진을 다시 받지 않게 메모리 주소로 넘긴다
   let bin = URL.createObjectURL(new Blob([eng], {type: 'application/wasm'})); try { if (!(await fetch(bin)).ok) throw 0; } catch (e) { bin = at('vision_wasm_internal.wasm'); }
   fs = {wasmLoaderPath: at('vision_wasm_internal.js'), wasmBinaryPath: bin};
-  make = async (C, b, o) => { for (const delegate of ['GPU', 'CPU']) try { return await C.createFromOptions(fs, {baseOptions: {modelAssetBuffer: b.slice(), delegate}, runningMode: 'VIDEO', ...o}); } catch (e) { if (delegate === 'CPU') throw e; } };
+  make = async (C, b, o) => { for (const delegate of ['CPU', 'GPU']) try { return await C.createFromOptions(fs, {baseOptions: {modelAssetBuffer: b.slice(), delegate}, runningMode: 'VIDEO', ...o}); } catch (e) { if (delegate === 'GPU') throw e; } };
   const step = (n, t) => { $('bar').firstElementChild.style.transform = `translateX(${(.85 + n * .07 - 1) * 100}%)`; $('ws').textContent = t; return nap(30); }, [c, x] = mk(256, 256); x.fillRect(0, 0, 256, 256);
-  await step(0, '거의 다 됐어요'); { const f = await make(FaceLandmarker, fb, {numFaces: 2}); await nap(20); f.detectForVideo(c, 1); face = f; }
+  await step(0, '거의 다 됐어요'); { const f = await make(FaceLandmarker, fb, {numFaces: 2}); await nap(20); f.detectForVideo(c, 1); face = f; faceOk(); }
   await step(1, '거의 다 됐어요'); { const s = await make(ImageSegmenter, sb, {outputConfidenceMasks: true, outputCategoryMask: false}); await nap(20); s.segmentForVideo(c, 1).close?.(); seg = s; } bufsP = null; await step(2, '다 됐어요');
 })().catch(e => { models = null; throw e; });
 // 손 인식은 무거워서, 손을 쓰는 효과를 골랐을 때만 준비한다. 파일은 시작한 뒤 조용히 받아 둔다
@@ -102,11 +104,17 @@ const bodyAt = (x, y) => { const i = floor(x / W * 256), j = floor(y / H * 256);
 let faces = [], hands = [], lucky = null, tick = 0, last = 0, hasMask = false;
 const PQ = .5; // 배경 더미는 반 크기로 쌓아 둔다
 const fresh = e => ({e, parts: [], fx: [], spawn: 0, bigT: 0, fill: 0, t: 0, born: new Map(), pile: null});
+let AR = '4:3', tall = true;
+const SIZES = {'1:1': [1080, 1080], '4:3': [1080, 810], '16:9': [1280, 720]};
 function size(portrait) {
-  [W, H] = portrait ? [810, 1080] : [1200, 900]; for (const c of [cv, base, person]) { c.width = W; c.height = H; }
-  det.width = bp.width = portrait ? 360 : 480; det.height = bp.height = portrait ? 480 : 360; $('stage').style.setProperty('--ar', W / H);
-  for (const c of document.querySelectorAll('.tile canvas')) { c.width = portrait ? 300 : 400; c.height = portrait ? 400 : 300; }
+  tall = portrait; const [l, s] = AR === '4:3' && !portrait ? [1200, 900] : SIZES[AR]; [W, H] = portrait ? [s, l] : [l, s]; for (const c of [cv, base, person]) { c.width = W; c.height = H; }
+  const k = 480 / max(W, H), z = 400 / max(W, H); det.width = bp.width = round(W * k); det.height = bp.height = round(H * k); $('stage').style.setProperty('--ar', W / H);
+  for (const c of document.querySelectorAll('.tile canvas')) { c.width = round(W * z); c.height = round(H * z); }
 }
+for (const b of document.querySelectorAll('#ratio button')) b.onclick = () => {
+  if (busy || rec?.state === 'recording' || b.dataset.r === AR) return; AR = b.dataset.r; for (const o of document.querySelectorAll('#ratio button')) o.setAttribute('aria-pressed', o === b);
+  size(tall); const g = gridOn; reset(); toGrid(g);
+};
 function reset() { faces = []; hands = []; hasMask = false; MASK.fill(0); S = B.fx.map(fresh); }
 
 // 모자용 머리 치수: 관자놀이 사이 폭(고개를 돌려도 그대로), 가운데, 기울기, 눈꺼풀까지 거리
@@ -605,8 +613,8 @@ function beautify() {
     for (const i of [10, 11]) glow(T(i, .1), w * .13, w * .26, S0, .3); for (const i of [12, 13]) glow(T(i, .14), w * .2, w * .15, S0, .28); // 옆얼굴과 턱선 음영
     for (const i of [18, 19]) glow(g[i], w * .035, w * .1, S0, .26); // 콧대 옆
     glow(g[14], w * .05, w * .15, L0, .4); glow(g[17], w * .045, w * .12, L0, .34); glow(g[15], w * .26, w * .2, L0, .13); glow(g[16], w * .11, w * .06, L0, .28); for (const i of [6, 7]) glow(g[i], w * .15, w * .09, L0, .24); // 콧대, 이마, 턱, 눈 밑 하이라이트
-    for (const i of [4, 5]) { glow(g[i], w * .26, w * .18, '255,92,114', .34); glow(g[i], w * .15, w * .1, '255,100,122', .14); } // 볼
-    bx.globalCompositeOperation = 'soft-light'; bx.fillStyle = '#e2244a'; for (const [k, o] of [[1.04, .1], [.99, .12], [.9, .12], [.76, .13]]) { bx.globalAlpha = o * v; path(bx, g[1], k); bx.fill(); } // 입술: 안쪽이 더 붉게
+    for (const i of [4, 5]) { glow(g[i], w * .26, w * .18, '255,120,134', .2); glow(g[i], w * .15, w * .1, '255,126,140', .08); } // 볼
+    bx.globalCompositeOperation = 'soft-light'; bx.fillStyle = '#e06c50'; for (const [k, o] of [[1.03, .055], [.96, .065], [.8, .08]]) { bx.globalAlpha = o * v; path(bx, g[1], k); bx.fill(); } // 입술: 안쪽이 더 붉게
   }
   bx.restore();
 }
@@ -640,7 +648,7 @@ function draw(c, q, t, small) {
     if (h.wrap) {
       if (!f.hw) continue; const k = f.hw * 1.03 / 134 * A.size, up = crown(f); c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.hr); c.translate(clamp(f.yaw, -.7, .7) * -f.w * .1, -up);
       c.transform(1 - abs(clamp(f.yaw, -.7, .7)) * .12, 0, 0, 1, 0, 0); if (sh) { c.shadowColor = 'rgba(30,20,20,.42)'; c.shadowBlur = f.w * .055; c.shadowOffsetY = f.w * .03; }
-      c.drawImage(IMG[e.hat], -176 * k, -42 * k, 352 * k, 250 * k); c.restore(); shade(c, 0, 0); continue; }
+      c.drawImage(IMG[e.hat], -176 * k, -37 * k, 352 * k, 250 * k); c.restore(); shade(c, 0, 0); continue; }
     if (h.photo) { if (!f.hw) continue; const s = f.hw * h.photo * A.size * 800 / 762, yw = clamp(f.yaw, -.7, .7); c.save(); c.translate(f.hx + ox, f.hy + oy); c.rotate(f.hr); c.translate(0, hatY(f)); c.save(); c.globalCompositeOperation = 'multiply'; c.translate(0, f.h * .025); c.scale(f.hw * .47, f.h * .09); { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(70,25,35,.62)'); g.addColorStop(.55, 'rgba(70,25,35,.28)'); g.addColorStop(1, 'rgba(70,25,35,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); } c.restore(); c.transform(1 - abs(yw) * .16, yw * .07, 0, 1, 0, 0); shade(c, sh ? 12 : 0, 7); c.drawImage(IMG[e.hat], -s / 2, -s * .6825, s, s); c.restore(); shade(c, 0, 0); continue; } const z = SHEETS[e.hat][1], unit = f.w * h.k * 1.12 * A.size, s = unit * h.ext * 2, [ax, ay] = cell(e.hat, clamp(4 + round(f.yaw / .2), 0, 8));
     c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.roll); c.drawImage(IMG[e.hat], ax, ay, z, z, -s / 2, -s / 2 - h.off * unit + f.h * (h.low || .02), s, s); c.restore();
   }
@@ -795,10 +803,10 @@ function webcam() {
 }
 function grain(c, t) {
   const g = A.grain * 2; if (!g) return; const f = floor(t / 70), z = W / 810 * 1.7, n = NOISE[f % 4]; c.save(); c.imageSmoothingEnabled = true; const p = c.createPattern(n, 'repeat'); c.translate(-((f * 97) % 256) * z, -((f * 61) % 256) * z); c.scale(z, z); c.fillStyle = p;
-  c.globalCompositeOperation = 'overlay'; c.globalAlpha = min(1, .155 * g); c.fillRect(0, 0, W / z + 256, H / z + 256); c.globalCompositeOperation = 'source-over'; c.globalAlpha = .018 * g; c.fillRect(0, 0, W / z + 256, H / z + 256); c.restore();
+  c.globalCompositeOperation = 'overlay'; c.globalAlpha = min(1, .062 * g); c.fillRect(0, 0, W / z + 256, H / z + 256); c.globalCompositeOperation = 'source-over'; c.globalAlpha = .006 * g; c.fillRect(0, 0, W / z + 256, H / z + 256); c.restore();
 }
 function loop(id) {
-  if (id !== run) return; requestAnimationFrame(() => loop(id)); const t = performance.now(); if (t - last < (live && !seg ? 80 : 15)) return; last = t; if (!grab()) return;
+  if (id !== run) return; requestAnimationFrame(() => loop(id)); const t = performance.now(); if (t - last < (live && !face ? 80 : 15)) return; last = t; if (!grab()) return;
   if (live) { tick++; try { track(t); } catch (e) { if (tick < 5) console.warn(e); } beautify(); webcam(); }
   const go = (q, c, small) => { const dt = min(small ? .12 : .05, (t - (q.last || t - 16)) / 1000); q.last = t; step(q, dt, t, small); if (q.e.blue) blueprint(); draw(c, q, t, small); };
   const raw = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(base, 0, 0, c.canvas.width, c.canvas.height); };
@@ -839,8 +847,8 @@ async function begin(getSrc, photo) {
   try { s = await getSrc(); } catch (e) { console.warn(e); stop(); $('gate').hidden = false; waitStep = ''; $('wait').hidden = true; gateMsg(`${WHY[e.name] || '카메라를 켜지 못했어요. 새로고침하고 다시 눌러 주세요'} (${e.name || '오류'})`); return; }
   if ($('booth').hidden || key !== k0) { stop(); return; }
   flag(''); if (photo) { stream?.getTracks().forEach(t => t.stop()); stream = null; } src = s; isPhoto = !!photo; size((s.videoHeight || s.height) > (s.videoWidth || s.width)); reset(); gateMsg(''); $('gate').hidden = true; const id = ++run; live = false; loop(id);
-  if (!seg) waiting('load', '', '얼굴 인식 준비 중'); await nap(80);
-  try { const ready = loadModels(); ready.catch(() => {}); await imgReady(key); if (id !== run) return; live = true; await ready; if (id !== run) return; waiting(''); if (B.fx.some(e => e.merry || e.rain || e.save)) setTimeout(() => { if (!hand) preHand().catch(() => {}); }, 2500); $('shot').disabled = $('flip').disabled = false; }
+  if (!face) waiting('load', '', '얼굴 인식 준비 중'); await nap(80);
+  try { const ready = loadModels(); ready.catch(() => {}); await imgReady(key); if (id !== run) return; live = true; await Promise.race([faceP, ready]); if (id !== run) return; waiting(''); if (B.fx.some(e => e.merry || e.rain || e.save)) setTimeout(() => { if (!hand) preHand().catch(() => {}); }, 2500); $('shot').disabled = $('flip').disabled = false; }
   catch (e) { console.warn(e); if (id === run) { stop(); waitStep = ''; $('wait').hidden = true; $('gate').hidden = false; gateMsg(`효과를 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요 (${String(e.message || e).slice(0, 60)})`); } }
 }
 $('cam').onclick = () => begin(async () => {
@@ -944,4 +952,4 @@ $('save').onclick = async () => {
 };
 route();
 // 첫 화면을 보는 동안 미리 받아 둔다 (데이터 절약 모드면 건너뛴다)
-if (!navigator.connection?.saveData) setTimeout(() => getFiles().catch(() => {}), 600);
+if (!navigator.connection?.saveData) setTimeout(() => { loadModels().catch(() => {}); imgReady('bok').catch(() => {}); }, 250);
