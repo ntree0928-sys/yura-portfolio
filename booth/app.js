@@ -8,19 +8,20 @@ const $ = i => document.getElementById(i), {PI, min, max, abs, hypot, random, fl
 const rr = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)], clamp = (v, a, b) => max(a, min(b, v));
 
 // 소품 시트: [장 수, 한 장의 픽셀 크기]
-const SHEETS = {wing: [1, 1472], lambkin: [1, 553], note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], lamb: [1, 1056], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], ruler: [1, 640], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
+const SHEETS = {candle: [1, 339], melted: [1, 468], flame: [1, 200], wing: [1, 1472], lambkin: [1, 553], note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], lamb: [1, 1056], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], ruler: [1, 640], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
 const HATS = {lamb: {wrap: 1}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {photo: 1.39}, cap: {ext: 2.25, off: .35, k: .5}};
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
-    name: '새해 복', tag: 'NEW', gate: '복 받을 준비 됐어요?', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lamb'],
+    name: '새해 복', tag: 'NEW', gate: '복 받을 준비 됐어요?', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lamb', 'candle', 'melted', 'flame'],
     items: ['money', 'in love', 'good sleep', 'good food', 'dream job', 'glow up', 'travel', 'good news'], foot: '2027 새해 복 많이 받으세요',
     fx: [
       {name: 'angel', angel: 1, help: '어깨까지 나오게 조금 멀리서 찍으면 날개가 활짝 보여요'},
       {name: 'me core', me: 1, help: '갖고 싶은 단어에 손가락을 대 보세요. 2초 뒤에 나한테 와요'},
       {name: '양 머리띠', hat: 'lamb'},
       {name: 'six seven', six: 1, help: '두 손바닥을 위로 펴고 번갈아 들어 보세요. 6이랑 7이 손에 올라타요'},
-      {name: '복 뽑기', palm: 1, help: '손바닥을 활짝 펴면 올해의 복이 비눗방울로 떠올라요. 주먹을 쥐었다 펴면 다시 뽑아요'}
+      {name: '복 뽑기', palm: 1, help: '손바닥을 활짝 펴면 올해의 복이 비눗방울로 떠올라요. 주먹을 쥐었다 펴면 다시 뽑아요'},
+      {name: 'last candle', candle: 1, help: '입술을 오므리고 후~ 불어 보세요. 2026이 2027에 불을 옮겨줘요. 안 되면 화면을 톡!'}
     ]
   },
   arch: {
@@ -115,7 +116,7 @@ function trackFace(t) {
   const fr = face.detectForVideo(det, t).faceLandmarks.map(l => {
     const p = i => [l[i].x * W, l[i].y * H], a = p(234), b = p(454), top = p(10), chin = p(152), nose = p(1);
     const w = hypot(b[0] - a[0], b[1] - a[1]), h = hypot(chin[0] - top[0], chin[1] - top[1]);
-    return {x: (top[0] + chin[0]) / 2, y: (top[1] + chin[1]) / 2, tx: top[0], ty: top[1], w: max(w, h * .68), h, roll: Math.atan2(chin[0] - top[0], chin[1] - top[1]) * -1, yaw: ((nose[0] - a[0]) / ((b[0] - a[0]) || 1) - .5) * 1.9, seen: t, vx: 0, vy: 0, ...fit(l), mouth: hypot(p(13)[0] - p(14)[0], p(13)[1] - p(14)[1]) / (h || 1),
+    return {x: (top[0] + chin[0]) / 2, y: (top[1] + chin[1]) / 2, tx: top[0], ty: top[1], w: max(w, h * .68), h, roll: Math.atan2(chin[0] - top[0], chin[1] - top[1]) * -1, yaw: ((nose[0] - a[0]) / ((b[0] - a[0]) || 1) - .5) * 1.9, seen: t, vx: 0, vy: 0, ...fit(l), mouth: hypot(p(13)[0] - p(14)[0], p(13)[1] - p(14)[1]) / (h || 1), lipW: hypot(p(61)[0] - p(291)[0], p(61)[1] - p(291)[1]) / (hypot(p(33)[0] - p(263)[0], p(33)[1] - p(263)[1]) || 1), lipH: hypot(p(0)[0] - p(17)[0], p(0)[1] - p(17)[1]) / (hypot(p(61)[0] - p(291)[0], p(61)[1] - p(291)[1]) || 1),
       geo: [OVAL.map(p), LIPS.map(p), ...BROWS.map(b => b.map(p)), p(50), p(280), p(117), p(346), p(48), p(278), p(132), p(361), p(172), p(397), p(6), p(9), p(199), p(195), p(198), p(420)],
       eyes: [[[33, 246, 161, 160, 159, 158, 157, 173, 133], [33, 7, 163, 144, 145, 153, 154, 155, 133], 105], [[362, 398, 384, 385, 386, 387, 388, 466, 263], [362, 382, 381, 380, 374, 373, 390, 249, 263], 334]].map(([u, l, br]) => ({up: u.map(p), lo: l.map(p), brow: p(br)}))};
   });
@@ -327,6 +328,44 @@ function saveDraw(c, q, t, small) {
 function yearDraw(c, small) {
   const m = min(W, H), z = m * (small ? .07 : .045), lh = z * 1.24, x = small ? W * .94 : W * .965, y0 = H * (small ? .62 : .935) - lh * 4; c.save(); c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.font = `700 ${z}px ${TF}`; c.shadowColor = 'rgba(60,10,45,.4)'; c.shadowBlur = small ? 0 : z * .2;
   for (let i = 0; i < 5; i++) { c.fillStyle = '#ffd9f4'; const s = `${2023 + i} will be my year`, y = y0 + lh * i; c.fillText(s, x, y); if (i < 4) c.fillRect(x - c.measureText(s).width - z * .14, y - z * .33, c.measureText(s).width + z * .28, z * .085); } c.restore();
+}
+// ---------- last candle: 후 불면 2026 이 기대어 2027 에 불을 옮겨 주고, 녹아내려 연기로 사라진다
+const BLOW = {base: null, on: 0, last: 0};
+// 평소 입 모양을 기억해 두고, 그보다 확 오므라들면 부는 것으로 본다
+function blowing(f, t) {
+  const dt = min(.1, (t - BLOW.last) / 1000); BLOW.last = t; if (!f || f.lipW == null) return 0; const v = f.lipH / max(.05, f.lipW); if (BLOW.base == null) BLOW.base = v; const yes = v > BLOW.base * 1.24 && f.mouth < .16; if (!yes) BLOW.base += (v - BLOW.base) * (v < BLOW.base ? min(1, dt * 3) : min(1, dt * .35)); BLOW.on = clamp(BLOW.on + (yes ? dt : -dt * 2), 0, .7); return BLOW.on > .16 ? 1 : 0;
+}
+function candleDraw(c, q, t, small) {
+  const m = min(W, H), f = faces[0], v = q.c ||= {b: 0, at: 0}, dt = clamp((t - (v.t || t - 16)) / 1000, .001, .1); v.t = t; const ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, seg = (s, a0, b0) => ez((s - a0) / (b0 - a0));
+  // 진행: b 는 부는 정도, s 는 불을 옮기기 시작한 뒤 흐른 시간
+  let s; if (q.cut4 != null) { v.b = q.cut4 === 1 ? .8 : 0; s = [-1, -1, 1.55, 9][q.cut4]; }
+  else if (small) { const k = (t / 1000) % 11; v.b = k > 1.6 && k < 2.4 ? .8 : 0; s = k < 2.4 ? -1 : k - 2.4; }
+  else { if (!v.at) { const go = blowing(f, t); v.b = clamp(v.b + (go ? dt / .75 : -dt * 1.1), 0, 1); if (rub && !v.tap) v.b = 1; if (v.b >= 1) v.at = t; } else if (rub && !v.tap && t - v.at > 7500) { q.c = null; q.cTap = 1; } v.tap = !!rub; s = v.at ? (t - v.at) / 1000 : -1; if (q.cTap && !q.c) { q.c = {b: 0, at: 0, tap: true}; q.cTap = 0; } }
+  const u = small ? 1.5 : 1, hc = m * .33 * u, k0 = hc / 922, wc = 339 * k0, gap = m * .135 * u, by = H * (small ? .87 : .975), xA = W / 2 - gap, xB = W / 2 + gap;
+  const lean = s < 0 ? 0 : seg(s, 0, .95) * (1 - seg(s, 1.95, 2.9)), melt = s < 0 ? 0 : seg(s, 3, 6.2), lit2 = s < 0 ? 0 : seg(s, 1, 1.9), fA = s < 0 ? 1 : 1 - seg(s, 5.3, 6.1), th = lean * .3, blow = s < 0 ? v.b : max(0, .8 - s * 1.6), fl = n => 1 + .035 * sin(t / 83 + n * 2) + .03 * sin(t / 131 + n * 5) + .02 * sin(t / 47 + n);
+  const hA = hc * (1 - .46 * ez(melt / .75)), wick = (x, h, a0) => { const px0 = (160 - 162) * k0, py0 = -h + 8 * k0; return [x + px0 * cos(a0) - py0 * sin(a0), by + px0 * sin(a0) + py0 * cos(a0)]; }, WA = wick(xA, hA, th), WB = wick(xB, hc, -th);
+  // 방을 어둑하게, 촛불 빛은 따뜻하게
+  c.save(); const dim = .46 - .1 * lit2 * (1 - fA * .3); c.globalCompositeOperation = 'multiply'; c.fillStyle = `rgb(${round(255 * (1 - dim))},${round(255 * (1 - dim * 1.04))},${round(255 * (1 - dim * .98))})`; c.fillRect(0, 0, W, H);
+  const light = (x, y, p, n) => { if (p <= .01) return; const R = m * (.78 + .03 * sin(t / 150 + n)), g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(255,190,118,${.52 * p})`); g.addColorStop(.3, `rgba(255,166,100,${.22 * p})`); g.addColorStop(1, 'rgba(255,140,70,0)'); c.globalCompositeOperation = 'screen'; c.fillStyle = g; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'soft-light'; const g2 = c.createRadialGradient(x, y - m * .2, 0, x, y - m * .2, R * 1.15); g2.addColorStop(0, `rgba(255,222,178,${.5 * p})`); g2.addColorStop(1, 'rgba(255,190,120,0)'); c.fillStyle = g2; c.fillRect(0, 0, W, H); };
+  light(...WA, fA * .72 * fl(1), 1); light(...WB, lit2 * .95 * fl(2), 2); c.restore();
+  // 초 한 자루. 숫자는 작게 새긴 듯이
+  const body = (x, h, a0, year, glow, al) => {
+    c.save(); c.translate(x, by); c.rotate(a0); c.globalAlpha = al; c.shadowColor = 'rgba(10,5,0,.45)'; c.shadowBlur = small ? 0 : m * .02; c.shadowOffsetY = m * .004; c.drawImage(IMG.candle, -162 * k0, -h, wc, h); c.shadowColor = 'transparent';
+    c.textAlign = 'center'; c.textBaseline = 'middle'; const z = hc * .083, ky = h / hc; c.font = `600 ${z}px ${TF}`; [...year].forEach((d, i) => { const yy = -h * .5 + i * z * 1.06 * ky; c.save(); c.translate(0, yy); c.scale(1, ky); c.fillStyle = 'rgba(255,250,236,.75)'; c.fillText(d, z * .035, z * .05); c.fillStyle = 'rgba(112,78,48,.82)'; c.fillText(d, 0, 0); c.restore(); });
+    if (!glow) { c.restore(); return; } c.restore(); c.save(); c.translate(x, by); c.rotate(a0); c.globalCompositeOperation = 'screen'; c.globalAlpha = al * glow; const g = c.createRadialGradient(0, -h * .93, 0, 0, -h * .93, h * .42); g.addColorStop(0, 'rgba(255,170,80,.6)'); g.addColorStop(1, 'rgba(255,140,60,0)'); c.fillStyle = g; c.fillRect(-62 * k0 * 2, -h * .97, 248 * k0, h * .5); c.restore();
+  };
+  const mt = seg(melt, .3, .72), kM = wc * .74 / 190, mh = 387 * kM * (1 - .12 * seg(melt, .7, 1));
+  if (melt < .82) body(xA, hA, th, '2026', fA * .8, 1 - seg(melt, .52, .8)); if (mt > 0) { c.save(); c.translate(xA, by + m * .008); c.globalAlpha = mt; c.shadowColor = 'rgba(10,5,0,.4)'; c.shadowBlur = small ? 0 : m * .016; c.drawImage(IMG.melted, -222 * kM, -mh, 468 * kM, mh); c.shadowColor = 'transparent'; const z = hc * .062; c.font = `600 ${z}px ${TF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = 'rgba(112,78,48,.8)'; c.globalAlpha = mt; c.fillText('2026', -m * .002, -mh * .085); c.restore(); }
+  body(xB, hc, -th, '2027', lit2 * .9, 1);
+  const flame = (x, y, p, a0, bend, n) => { if (p <= .02) return; const h = m * .115 * u * (.35 + .65 * p) * fl(n), k = h / 270, w = k * (1 + .04 * sin(t / 71 + n)); c.save(); c.translate(x, y); c.globalCompositeOperation = 'screen'; const R = h * 1.5, g = c.createRadialGradient(0, -h * .45, 0, 0, -h * .45, R); g.addColorStop(0, `rgba(255,176,84,${.5 * p})`); g.addColorStop(.4, `rgba(255,140,60,${.2 * p})`); g.addColorStop(1, 'rgba(255,120,50,0)'); c.fillStyle = g; c.fillRect(-R, -R - h * .45, R * 2, R * 2); c.globalCompositeOperation = 'source-over'; c.globalAlpha = min(1, p * 1.6); c.rotate(a0 * .35 + bend * .75 + sin(t / 260 + n) * .025); c.transform(1, 0, -bend * .75 + sin(t / 190 + n * 3) * .035, 1 - bend * .22, 0, 0); c.drawImage(IMG.flame, -98 * w, -300 * k, 200 * w, 350 * k); c.restore(); };
+  const yM = by - mh * .985, ax = melt > .6 ? xA : WA[0], ay = WA[1] + (yM - WA[1]) * seg(melt, .45, .75); flame(ax, ay, fA, th, blow * (1 + .12 * sin(t / 45)) + lean * .25, 1); flame(...WB, lit2 * (1 + .12 * Math.exp(-Math.pow((s - 2) / .3, 2))), -th, -lean * .2, 2);
+  // 불이 옮겨붙을 때 튀는 불티
+  if (s > .8 && s < 3.1) for (let i = 0; i < 16; i++) { const z = (s - .95 - i * .055) / .95; if (z < 0 || z > 1) continue; const an = -PI / 2 + (((i * .618) % 1) - .5) * 2.5, R = m * u * (.05 + .13 * ((i * .382) % 1)) * (1 - Math.pow(1 - z, 2)), x = (WA[0] + WB[0]) / 2 + cos(an) * R, y = WB[1] - m * .035 + sin(an) * R + z * z * m * .05, d = m * .02 * u * (1 - z); c.save(); c.globalCompositeOperation = 'screen'; c.globalAlpha = 1 - z; c.fillStyle = '#ffcf86'; c.beginPath(); c.arc(x, y, d * .14, 0, 7); c.fill(); c.drawImage(GLINT, x - d, y - d, d * 2, d * 2); c.restore(); }
+  // 2026 이 남기는 연기
+  if (s > 5.6) {
+    const age = s - 5.7, long = max(.4, 1 - age / 10), top = min(1, age * .34), n = small ? 22 : 54; c.save(); c.globalCompositeOperation = 'screen';
+    for (let i = 0; i < n; i++) { const z = (i + ((t / 1000 * .34 * n) % 1)) / n; if (z > top) break; const w = m * u, x = xA + (sin(z * 6.2 - t / 760) * .034 * z + sin(z * 13 - t / 520) * .013 * z + sin(z * 2.6 + t / 2100) * .03 * z) * w, y = yM - z * w * .46, R = w * (.007 + .034 * Math.pow(z, 1.25)), al = .34 * long * min(1, z * 9) * Math.pow(1 - z, 1.15), g = c.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, `rgba(232,232,238,${al.toFixed(3)})`); g.addColorStop(1, 'rgba(232,232,238,0)'); c.fillStyle = g; c.fillRect(x - R, y - R, R * 2, R * 2); } c.restore();
+  }
 }
 // ---------- me: 시계처럼 둘러선 비전보드. 손가락이 닿은 단어만 2027 올해의 색(Aqua Splash)이 된다
 const WISH = [['soft life', .052], ['glow up', .046], ['self love', .04], ['travel', .044], ['inner peace', .038], ['in love', .046], ['luck', .056], ['abundance', .04], ['dream job', .044], ['pilates', .038], ['clear skin', .042], ['good hair', .04]], AQUA = [133, 206, 209], WHITE = [255, 255, 255];
@@ -544,6 +583,7 @@ function draw(c, q, t, small) {
   if (e.year) yearDraw(c, small);
   if (e.six) sixDraw(c, q, t, small);
   if (e.angel) angelFront(c, t, small);
+  if (e.candle) candleDraw(c, q, t, small);
   if (e.palm) luckDraw(c, q, t, small);
   for (const s of q.fx) { c.globalAlpha = clamp(s.t * 2, 0, 1); c.fillStyle = s.c; c.beginPath(); c.arc(s.x, s.y, s.r, 0, 7); c.fill(); } c.globalAlpha = 1;
   if (!small) grain(c, t); if (!small && !e.save) mark(c, e);
@@ -708,7 +748,7 @@ function open(k) {
 function toGrid(g) { gridOn = g; $('tiles').hidden = !g; $('stage').hidden = g; $('flip').setAttribute('aria-pressed', g); $('help').hidden = true; [...$('tiles').children].forEach((x, i) => x.toggleAttribute('data-on', i === cur)); const e = B.fx[cur]; $('again').hidden = g || !e.pink; wallBtn(); $('hint').hidden = g || !e.help; $('hint').textContent = e.help || ''; clearTimeout(toGrid.t); toGrid.t = setTimeout(() => { $('hint').hidden = true; }, 4500); }
 function choose(i) { cur = i; S[i] = fresh(B.fx[i]); toGrid(false); }
 $('tiles').onclick = e => { const d = e.target.dataset; if (d.q) { const s = B.fx[d.q].help, h = $('help'); h.hidden = !h.hidden && h.textContent === s; h.textContent = s; } else if (d.i && live) choose(+d.i); };
-{ const at = e => { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H}; }; cv.style.touchAction = 'none'; cv.onpointerdown = e => { if (S[cur]?.e.pink || S[cur]?.e.save || S[cur]?.e.me) { rub = at(e); cv.setPointerCapture(e.pointerId); } }; cv.onpointermove = e => { if (rub) Object.assign(rub, at(e)); }; cv.onpointerup = cv.onpointercancel = () => { rub = null; }; }
+{ const at = e => { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H}; }; cv.style.touchAction = 'none'; cv.onpointerdown = e => { if (S[cur]?.e.pink || S[cur]?.e.save || S[cur]?.e.me || S[cur]?.e.candle) { rub = at(e); cv.setPointerCapture(e.pointerId); } }; cv.onpointermove = e => { if (rub) Object.assign(rub, at(e)); }; cv.onpointerup = cv.onpointercancel = () => { rub = null; }; }
 $('again').onclick = e => { e.stopPropagation(); S[cur] = fresh(B.fx[cur]); };
 for (const i of ['pics', 'nopics']) $(i).onclick = e => e.stopPropagation();
 $('picf').onchange = async e => { const fs = [...e.target.files].slice(0, 6); e.target.value = ''; if (!fs.length) return; const us = fs.map(f => URL.createObjectURL(f)); WALL = await loadWall(us); us.forEach(u => URL.revokeObjectURL(u)); try { localStorage.setItem(wallKey, JSON.stringify(WALL.map(c => c.toDataURL('image/jpeg', .85)))); } catch (e) {} S[cur] = fresh(B.fx[cur]); wallBtn(); };
@@ -767,12 +807,13 @@ const thumb = c => { const [m, y] = mk(116, 116), q = min(c.width, c.height); y.
 $('shot').onclick = async () => {
   if (mode === 'video') { if (gridOn) choose(cur); return rec?.state === 'recording' ? stopRec() : startRec(); }
   if (busy) return; busy = true; $('shot').disabled = true; if (gridOn) choose(cur); const id = run, got = [];
-  const four = mode === 'four', q = S[cur], story = q.e.save, say = s => { $('hint').hidden = false; $('hint').textContent = s; };
+  const four = mode === 'four', q = S[cur], story = q.e.save, wax = four && q.e.candle && ['불 켜진 2026을 바라봐요', '후~ 불어요', '놀란 표정으로!', '2027을 보고 활짝 웃어요'], say = s => { $('hint').hidden = false; $('hint').textContent = s; };
   for (let i = 0; i < (four ? 4 : 1); i++) {
     if (story) { const n = four ? i : 2; q.parts = []; q.v = {ph: 'cut', cut: n, t0: 0}; say(`${four ? `${i + 1} / 4 · ` : ''}${CUTS[n][0]}`); await wait(1100); }
-    const s = await snap(id); if (!s) { if (story) q.v = null; $('hint').hidden = true; busy = false; if (cancel) { cancel = false; $('shot').disabled = false; } return; } got.push(s); if (four && !story) say(`${i + 1} / 4`); await wait(450);
+    if (wax) { q.cut4 = i; say(`${i + 1} / 4 · ${wax[i]}`); await wait(900); }
+    const s = await snap(id); if (!s) { q.cut4 = null; if (story) q.v = null; $('hint').hidden = true; busy = false; if (cancel) { cancel = false; $('shot').disabled = false; } return; } got.push(s); if (four && !story && !wax) say(`${i + 1} / 4`); await wait(450);
   }
-  if (story) q.v = null;
+  if (story) q.v = null; q.cut4 = null;
   $('hint').hidden = true; busy = false; $('shot').disabled = false;
   if (got.length === 1) add({blob: await jpg(got[0].c), th: thumb(got[0].c), name: 'photo.jpg'}); else { const it = {shots: got, booth: key, lucky, name: 'fourcut.jpg', th: thumb(got[0].c), tag: 'four'}; await strip(it); add(it); peek(it); }
 };
