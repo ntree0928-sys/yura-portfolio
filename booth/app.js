@@ -8,15 +8,15 @@ const $ = i => document.getElementById(i), {PI, min, max, abs, hypot, random, fl
 const rr = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)], clamp = (v, a, b) => max(a, min(b, v));
 
 // 소품 시트: [장 수, 한 장의 픽셀 크기]
-const SHEETS = {fairy: [5, 512], luck: [18, 192], note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], lamb: [1, 736], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], ruler: [1, 640], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
+const SHEETS = {wing: [1, 1472], lambkin: [1, 579], note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], lamb: [1, 736], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], ruler: [1, 640], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
 const HATS = {lamb: {wrap: 1}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {photo: 1.39}, cap: {ext: 2.25, off: .35, k: .5}};
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
-    name: '새해 복', tag: 'NEW', gate: '복 받을 준비 됐어요?', bg: '#23694a', accent: '#f6c9cf', img: ['fairy', 'luck', 'note', 'coin', 'pouch', 'lamb'], back: 'note', item: 'pouch', itemK: 2.1,
+    name: '새해 복', tag: 'NEW', gate: '복 받을 준비 됐어요?', bg: '#23694a', accent: '#f6c9cf', img: ['wing', 'lambkin', 'note', 'coin', 'pouch', 'lamb'], back: 'note', item: 'pouch', itemK: 2.1,
     items: ['재물복', '인연복', '잠복', '먹을복', '합격복'], foot: '2027 새해 복 많이 받으세요',
     fx: [
-      {name: '복 뿌리는 요정', fairy: 1, help: '요정들이 네잎클로버를 솔솔 뿌려줘요. 입을 크게 벌리면 와르르 쏟아져요'},
+      {name: 'angel', angel: 1, help: '어깨까지 나오게 조금 멀리서 찍으면 날개가 활짝 보여요'},
       {name: '2026 → 2027', six: 1, help: '두 손바닥을 위로 펴고 번갈아 들어 보세요. 6이랑 7이 손에 올라타요'},
       {name: 'my year', year: 1, help: '올해는 진짜예요'},
       {name: 'me', me: 1, help: '올해 나한테 올 것들이에요'},
@@ -366,41 +366,31 @@ function sixDraw(c, q, t, small) {
   const put = (d, x, y, col, r = 0) => { c.save(); c.translate(x, y); c.rotate(r); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `700 ${fz}px ${DF}`; c.shadowColor = 'rgba(70,20,60,.32)'; c.shadowBlur = small ? 0 : fz * .13; c.fillStyle = col; c.fillText(d, 0, h / 2); c.restore(); };
   const lean = (P[0].y - P[1].y) / H * .3; ['2', '0', '2'].forEach((d, i) => put(d, x0 + step1 * i + w * .1, by, '#fff4fb')); put('6', P[0].x, P[0].y, '#cdbcff', lean); put('7', P[1].x, P[1].y, '#ffb9e4', lean);
 }
-// ---------- 복 뿌리는 요정
-// [시트 칸, 가로, 세로, 크기, 별이 나오는 곳(칸 가운데 기준)]
-const FAIRY = [[0, -.29, .13, .37, -.02, .4], [3, .31, .2, .36, -.14, -.42], [1, -.35, .5, .33, .18, -.36], [2, .35, .6, .29, 0, .4]];
-const GLINT = (() => { const [c, x] = mk(96, 96); x.translate(48, 48); const g = x.createRadialGradient(0, 0, 0, 0, 0, 46); g.addColorStop(0, 'rgba(255,240,190,.75)'); g.addColorStop(.4, 'rgba(255,225,140,.2)'); g.addColorStop(1, 'rgba(255,225,140,0)'); x.fillStyle = g; x.fillRect(-48, -48, 96, 96); x.fillStyle = '#fffdf2'; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, r = i % 2 ? 7 : 42; x[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r); } x.fill(); return c; })();
-function fairyAt(n, t) {
-  const [k, px0, py0, s0, ex, ey] = FAIRY[n], m = min(W, H), s = m * s0 * A.size, f = main(); let x = W / 2 + clamp(px0 * W, -m * .72, m * .72), y = H * py0; const a = t / 1000 + n * 1.9;
-  x += (sin(a * .9) + .45 * sin(a * 1.9 + n)) * m * .034; y += (sin(a * 1.4) + .4 * cos(a * 2.3 + n)) * m * .03; // 얼굴이 가까우면 옆으로 비켜난다
-  if (faces.length && abs(y - f.y) < f.h * .62 + s * .3) { const need = f.w * .56 + s * .4; if (abs(x - f.x) < need) x = f.x + (px0 < 0 ? -1 : 1) * need; }
-  x = clamp(x, s * .3, W - s * .3); const r = sin(a * 1.4 + .6) * .13 + sin(a * 2.7) * .04; return {k, s, x, y, r, ex: x + (ex * cos(r) - ey * sin(r)) * s, ey: y + (ex * sin(r) + ey * cos(r)) * s};
-}
-function fairyStep(q, dt, t, small) {
-  const m = min(W, H), cap = small ? 26 : 74, f = main(), wow = faces.some(f => f.mouth > .13), top = cap * (wow ? 1.7 : 1); let L = q.stars ||= [];
-  const born = (x, y, vx, vy, a = 0) => { const big = random() < .72; L.push({x, y, vx, vy, big, c: floor(random() * 18), s: m * (big ? .034 + .105 * Math.pow(random(), 1.6) : rr(.022, .05)) * (small ? 1.35 : 1), r: rr(0, 6.28), w: rr(.5, 1.1) * pick([-1, 1]), f: rr(1.1, 2), g: rr(.075, .135) * m, a, life: rr(5.5, 8.5), ph: rr(0, 6.28)}); };
-  // 후보 여럿 중 이미 있는 것들과 가장 먼 자리를 고른다: 뭉치지 않게
-  const free = (y0, y1) => { let b, bd = -1; for (let i = 0; i < 9; i++) { const x = rr(0, W), y = rr(y0, y1); let d = 1e9; for (const p of L) d = min(d, hypot(p.x - x, p.y - y) - p.s * .5); if (faces.length && hypot((x - f.x) / f.w, (y - f.y) / f.h) < .75) d *= .2; if (d > bd) { bd = d; b = [x, y]; } } return b; };
-  if (!q.warm) { q.warm = 1; for (let i = 0; i < cap * .8; i++) { const [x, y] = free(0, H); born(x, y, 0, m * .1, rr(.5, 4)); } }
-  // 절반은 요정 손에서 퍼지고, 절반은 위에서 고르게 내려온다
-  q.sp = (q.sp || 0) + dt * (small ? 4 : wow ? 34 : 11); while (q.sp > 1) { q.sp--; if (L.length >= top) continue; if (random() < .5) { const n = q.turn = ((q.turn || 0) + 1) % 4, o = fairyAt(n, t), v = rr(-2.6, -.5); born(o.ex, o.ey, cos(v) * m * rr(.1, .34), sin(v) * m * rr(.08, .3)); } else { const [x] = free(-m * .1, 0); born(x, -m * .07, 0, m * .1); } }
-  for (const p of L) {
-    p.a += dt; const k = min(1, dt * 1.5), sway = cos(p.a * p.f + p.ph); p.vx += (sway * p.g * .75 - p.vx) * k; p.vy += (p.g * (.72 + .28 * abs(sway)) - p.vy) * k; p.r += (p.w * .5 + sway * .7) * dt;
-    if (p.big) for (const o of L) if (o !== p && o.big) { const dx = p.x - o.x, dy = p.y - o.y, d = hypot(dx, dy) || 1, need = (p.s + o.s) * .62 + m * .012; if (d < need) { const u = (need - d) / need * m * .5 * dt; p.x += dx / d * u; p.y += dy / d * u * .5; } }
-    if (faces.length) { const dx = (p.x - f.x) / (f.w * .68), dy = (p.y - f.y) / (f.h * .68), e = hypot(dx, dy); if (e < 1) p.x += (dx < 0 ? -1 : 1) * (1 - e) * f.w * 3.2 * dt; }
-    p.x += p.vx * dt; p.y += p.vy * dt;
+// ---------- angel: 등 뒤 깃털 날개, 뛰노는 아기 양, 하얀 반짝이
+const GLINT = (() => { const [c, x] = mk(96, 96); x.translate(48, 48); const g = x.createRadialGradient(0, 0, 0, 0, 0, 46); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(.35, 'rgba(255,250,255,.18)'); g.addColorStop(1, 'rgba(255,250,255,0)'); x.fillStyle = g; x.fillRect(-48, -48, 96, 96); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, r = i % 2 ? 5 : 44; x[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r); } x.fill(); return c; })();
+// 고르게 흩어진 자리 (황금비 수열)
+const DOTS = Array.from({length: 64}, (_, i) => ({x: (i * .754877 + .13) % 1, y: (i * .569840 + .41) % 1, s: .014 + .03 * Math.pow((i * .381966) % 1, 2.2), p: i * 2.4, v: .7 + (i * .618) % 1 * .9}));
+const FLOCK = [{x: .2, s: .4, d: 1, p: 0, v: 1}, {x: .84, s: .3, d: -1, p: 1.7, v: 1.12}, {x: .6, s: .2, d: 1, p: 3.4, v: 1.3}];
+const lambHop = (c, o, t, small, ox = 0) => {
+  // 폴짝: 땅에 닿을 때 살짝 눌리고, 뜰 때 늘어난다. 다리 끝은 늘 화면 아래에 가린다
+  const m = min(W, H), s = m * o.s, h = s * 520 / 579, a = (t / 620 * o.v + o.p) % PI, up = sin(a), sq = 1 + .05 * up - .05 * Math.pow(1 - up, 6), x = W * o.x + ox + sin(t / 2300 * o.v + o.p) * m * .035, y = H + h * .2 - up * h * .15; c.save(); c.translate(x, y); c.rotate(cos(a) * -.07 * o.d); c.scale(o.d / Math.sqrt(sq), sq); shade(c, small ? 0 : 12, 4); c.drawImage(IMG.lambkin, -s / 2, -h, s, h); c.restore(); shade(c, 0, 0);
+};
+function angelBack(c, t, small) {
+  const m = min(W, H); for (const f of faces.length ? faces : [main()]) {
+    const w = clamp(f.w * 4.4, m * .9, W * 1.18) * A.size, lift = W < H ? .5 : .34, k = w / 1472, x = f.x - sin(f.roll) * f.h * .8 + A.x * W * .5, y = f.y + f.h * .66 - A.y * H * .5, flap = sin(t / 900) * .045;
+    const g = c.createRadialGradient(x, y - f.h * .5, 0, x, y - f.h * .5, w * .55); g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // 가운데(746, 450)를 축으로 두 쪽이 숨 쉬듯 움직인다
+    for (const s of [-1, 1]) { c.save(); c.translate(x, y); c.rotate(f.roll * .35 - s * (lift + flap)); c.scale(k, k * (1 + flap * .6)); c.shadowColor = 'rgba(80,80,110,.42)'; c.shadowBlur = small ? 0 : m * .02; c.shadowOffsetY = m * .006; s < 0 ? c.drawImage(IMG.wing, 0, 0, 754, 760, -746, -450, 754, 760) : c.drawImage(IMG.wing, 738, 0, 734, 760, -8, -450, 734, 760); c.restore(); }
   }
-  q.stars = L.filter(p => p.a < p.life && p.y < H + p.s);
+  lambHop(c, FLOCK[2], t, small);
 }
-function fairyDraw(c, q, t, small) {
-  const m = min(W, H);
-  for (const p of q.stars || []) { const z = min(1, p.a * 5) * min(1, (p.life - p.a) * 2.2), tw = .8 + .2 * sin(t / 170 + p.ph * 3); shade(c, 0, 0); c.save(); c.globalAlpha = z * (p.big ? 1 : .55 + .45 * sin(t / 130 + p.ph * 5)); c.translate(p.x, p.y); if (p.big) { c.rotate(p.r); c.scale(.62 + .38 * abs(cos(p.a * 1.6 + p.ph)), 1); if (!small && p.s > m * .07) shade(c, 6, 3); sprite(c, 'luck', p.c, 0, 0, p.s); } else { const s = p.s * 1.7; c.drawImage(GLINT, -s / 2, -s / 2, s, s); } c.restore(); }
-  shade(c, small ? 0 : 9, 4); for (let n = 0; n < 4; n++) { const o = fairyAt(n, t); sprite(c, 'fairy', o.k, o.x, o.y, o.s, o.r); }
-  // 파랑새는 머리 위에
-  for (const f of faces) { const s = f.w * .42 * A.size, hop = Math.pow(abs(sin(t / 330)), 1.5) * f.h * .045, d = f.h * .23 + s * .42 + hop; sprite(c, 'fairy', 4, f.tx + sin(f.roll) * d + A.x * W * .5, f.ty - cos(f.roll) * d - A.y * H * .5, s, f.roll + sin(t / 420) * .1); } shade(c, 0, 0);
+function angelFront(c, t, small) {
+  const m = min(W, H), f = faces[0]; lambHop(c, FLOCK[1], t, small); lambHop(c, FLOCK[0], t, small);
+  c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,250,255,.2)'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
+  DOTS.forEach((d, i) => { if (small && i % 3) return; const x = d.x * W, y = d.y * H, al = Math.pow(max(0, sin(t / 620 * d.v + d.p)), 1.4); if (al < .03 || f && hypot((x - f.x) / f.w, (y - f.y) / f.h) < .56) return; const s = m * d.s * (small ? 3.2 : 2) * (.75 + .25 * al); c.globalAlpha = al; c.drawImage(GLINT, x - s / 2, y - s / 2, s, s); }); c.restore();
 }
 function step(q, dt, t, small) {
-  const e = q.e, f = main(); q.t += dt; if (e.pink) pinkStep(q, t, small); if (e.save) saveStep(q, t, small); if (e.fairy) fairyStep(q, dt, t, small);
+  const e = q.e, f = main(); q.t += dt; if (e.pink) pinkStep(q, t, small); if (e.save) saveStep(q, t, small);
   if (e.rain && q.parts.length < (small ? 70 : 230)) { q.spawn += dt * e.rate * (small ? .7 : 1); while (q.spawn > 1) { addRain(q); q.spawn--; } }
   if (e.big && !q.warm) { q.warm = 1; for (let i = 0; i < 4; i++) { addRain(q, 1); q.parts[i].y = rr(.05, .7) * H; } }
   if (e.big && (q.bigT += dt) > .3) { q.bigT = 0; addRain(q, 1); }
@@ -491,8 +481,8 @@ function draw(c, q, t, small) {
   const e = q.e, k = c.canvas.width / W, sh = !small, ox = A.x * W * .5, oy = -A.y * H * .5; c.setTransform(k, 0, 0, k, 0, 0); c.imageSmoothingQuality = small ? 'low' : 'medium';
   if (e.blue) return drawBlue(c, t); c.drawImage(base, 0, 0);
   const orb = e.orbit && faces.length ? faces.flatMap(f => [0, 1, 2, 3, 4].map(i => { const a = t / 900 + i * PI * .4, z = sin(a); return {i, z, x: f.x + ox + cos(a) * f.w * 1.3, y: f.ty - f.h * .16 + oy + z * f.h * .15, s: f.w * e.orbitK * A.size * (1 + z * .22)}; })).sort((a, b) => a.z - b.z) : [];
-  if (hasMask && (e.pile || e.crown || e.say || e.night || e.arms || e.master || e.tape || e.six || orb.length)) {
-    if (e.six) sunBack(c, q, t, small); if (e.tape) divaBack(c, t, small); if (e.night) nightBack(c, t); if (e.arms) armsDraw(c, q, t, small, false);
+  if (hasMask && (e.pile || e.crown || e.say || e.night || e.arms || e.master || e.tape || e.six || e.angel || orb.length)) {
+    if (e.angel) angelBack(c, t, small); if (e.six) sunBack(c, q, t, small); if (e.tape) divaBack(c, t, small); if (e.night) nightBack(c, t); if (e.arms) armsDraw(c, q, t, small, false);
     if (e.say) wall(c, e.say, q, t); if (e.master) WALL.length ? gallery(c, t, small) : hall(c, t);
     if (e.pile && q.pile) c.drawImage(q.pile[0], 0, 0, W, H);
     if (e.crown) for (const f of faces) for (const i of [-5, 5, -4, 4, -3, 3, -2, 2, -1, 1, 0]) { const a = i * .33 + f.roll + sin(t / 500 + i) * .03, R = f.w * 1.12; c.save(); c.translate(f.x + ox + sin(a) * R, f.y + oy - cos(a) * R * 1.05); c.rotate(a - PI / 2); shade(c, sh ? 8 : 0, 3); sprite(c, e.crown, i % 3 ? 0 : 4, 0, 0, f.w * 1.5 * A.size); c.restore(); }
@@ -518,7 +508,7 @@ function draw(c, q, t, small) {
   if (e.me) meDraw(c, q, t, small);
   if (e.year) yearDraw(c, small);
   if (e.six) sixDraw(c, q, t, small);
-  if (e.fairy) fairyDraw(c, q, t, small);
+  if (e.angel) angelFront(c, t, small);
   if (e.palm) {
     const on = hands.filter(h => h.item >= 0);
     for (const h of on) {
@@ -651,7 +641,7 @@ function drawBlue(c, t) {
   for (const f of faces) { const w = f.w * .56, y = f.ty - f.h * .42, x = f.x + f.w * .95; dim(f.x - w, y, f.x + w, y, '얼굴 폭 = 1모듈'); dim(x, f.ty, x, f.y + f.h / 2, '천장고 충분함', 1); c.setLineDash([16, 6, 3, 6]); c.lineWidth = 2; c.beginPath(); c.moveTo(f.x, y - u * 3); c.lineTo(f.x, H - m); c.stroke(); c.setLineDash([]); c.lineWidth = 3; }
   const w = H * .3, h = H * .085, x = W - m - w, y = H - m - h; c.fillStyle = 'rgba(24,70,178,.9)'; c.fillRect(x, y, w, h); c.strokeRect(x, y, w, h); c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = `700 ${u * 1.15}px ${TF}`; c.fillText('인물 정면도  S=1:1', x + u * .6, y + h * .32); c.font = `500 ${u * .8}px ${TF}`; c.fillText("Yura's Photo Booth  최종_진짜최종", x + u * .6, y + h * .7);
 }
-const behind = e => e.pile || e.crown || e.orbit || e.say || e.night || e.master || e.pink || e.redo || e.arms || e.tape || e.six;
+const behind = e => e.pile || e.crown || e.orbit || e.say || e.night || e.master || e.pink || e.redo || e.arms || e.tape || e.six || e.angel;
 let tc = [], turn = 0;
 // 노트북 웹캠 느낌: 살짝 낮은 화질, 뜬 검정, 옅은 색. 자글자글한 노이즈는 소품까지 다 그린 뒤 마지막에 덮는다
 const [lo, lox] = mk(10, 10), [vg, vgx] = mk(64, 64), NOISE = [0, 1, 2, 3].map(() => { const [c, x] = mk(256, 256), im = x.createImageData(256, 256), d = im.data, n = () => (random() + random() + random() - 1.5) * 62; for (let i = 0; i < d.length; i += 4) { const l = 128 + n(); d[i] = l + n() * .4; d[i + 1] = l + n() * .25; d[i + 2] = l + n() * .55; d[i + 3] = 255; } x.putImageData(im, 0, 0); return c; });
