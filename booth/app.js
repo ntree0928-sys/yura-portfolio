@@ -439,10 +439,8 @@ function merryRing(c, q, front) {
   const m = min(W, H), n = 64; for (let i = 0; i < n; i++) { const an = i / n * PI * 2 - q.rot, z = sin(an); if (z >= 0 !== front) continue; const s = m * (.011 + .009 * (z + 1) / 2) * (i % 4 ? 1 : 1.5); c.drawImage(PEARL, q.cx + cos(an) * q.rx * 1.02 - s / 2, q.cy + z * q.ry - s / 2 + m * .012, s, s); }
 }
 function merryLamb(c, o, small) {
-  const s = o.s, d = abs(o.turn) < .34 ? (o.turn < 0 ? -.34 : .34) : o.turn, top = o.y - s * 1.75; c.save();
-  // 진주빛 봉은 위로 갈수록 옅어진다
-  const g = c.createLinearGradient(0, top, 0, o.y); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.35, 'rgba(248,244,250,.8)'); g.addColorStop(1, 'rgba(236,230,240,.95)'); c.fillStyle = g; const pw = s * .035; c.fillRect(o.x - pw / 2, top, pw, o.y - top); c.fillStyle = 'rgba(160,150,175,.28)'; c.fillRect(o.x + pw * .15, top + s * .6, pw * .35, o.y - top - s * .6);
-  c.translate(o.x, o.y - s * .1); c.scale(d, 1); c.shadowColor = 'rgba(80,75,110,.32)'; c.shadowBlur = small ? 0 : s * .08; c.shadowOffsetY = s * .03; c.drawImage(IMG.lambkin, -s / 2, -s * 671 / 553, s, s * 700 / 553); c.restore();
+  const s = o.s, d = abs(o.turn) < .34 ? (o.turn < 0 ? -.34 : .34) : o.turn; c.save();
+  c.translate(o.x, o.y - s * .03); c.scale(d, 1); c.shadowColor = 'rgba(80,75,110,.32)'; c.shadowBlur = small ? 0 : s * .08; c.shadowOffsetY = s * .03; c.drawImage(IMG.lambkin, -s / 2, -s * 671 / 553, s, s * 700 / 553); c.restore();
 }
 function merryBack(c, q, t, small) {
   merrySpin(q, t, small); c.fillStyle = 'rgba(255,252,253,.12)'; c.fillRect(0, 0, W, H); merryRing(c, q, false); for (const o of q.sheep) if (o.z < 0) merryLamb(c, o, small);
