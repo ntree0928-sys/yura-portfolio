@@ -361,8 +361,8 @@ function candleDraw(c, q, t, small) {
     if (mlt > .01) { const w = 520 * k0 * (.5 + .5 * Math.pow(mlt, .7)), h = w * 112 / 468; c.save(); c.globalAlpha = min(1, mlt * 6); c.shadowColor = 'rgba(60,60,85,.3)'; c.shadowBlur = small ? 0 : m * .016; c.shadowOffsetY = m * .004; c.drawImage(IMG.pool, x - w * .474, by - h * .62, w, h); c.restore(); }
     c.save(); c.translate(x, by); if (down) { c.beginPath(); c.rect(-200 * k0, -hc * 1.1, 400 * k0, hc * 1.1 - ry); c.ellipse(0, -ry, rx, ry, 0, 0, PI); c.clip(); }
     c.translate(0, down); c.shadowColor = 'rgba(60,60,85,.34)'; c.shadowBlur = small || down ? 0 : m * .02; c.shadowOffsetY = m * .005; c.drawImage(im, -cx * k0, -888 * k0, im.width * k0, 900 * k0); c.shadowColor = 'transparent';
-    // 양각: 위 왼쪽은 빛, 아래 오른쪽은 그늘. 불이 붙으면 올해의 색이 스민다
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `300 ${z}px ${TF}`; const ty = -(n === 'can26' ? 421 : 415) * k0, d = z * .03, mix = (p, q) => p.map((v, i) => round(v + (q[i] - v) * (n === 'can27' ? glow : 0))); if ('letterSpacing' in c) c.letterSpacing = `${z * .02}px`;
+    // 양각: 위 왼쪽은 빛, 아래 오른쪽은 그늘. 불이 붙어도 색은 그대로
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `300 ${z}px ${TF}`; const ty = -(n === 'can26' ? 421 : 415) * k0, d = z * .03, mix = (p, q) => p.map((v, i) => round(v + (q[i] - v) * 0)); if ('letterSpacing' in c) c.letterSpacing = `${z * .02}px`;
     for (let i = 4; i > 0; i--) { c.fillStyle = `rgba(${mix([96, 94, 112], [40, 120, 128])},${.2 + .05 * (4 - i)})`; c.fillText(year, d * i * .55, ty + d * i * .75); } c.fillStyle = '#fff'; c.fillText(year, -d * .7, ty - d * .8); c.fillStyle = `rgb(${mix([226, 225, 231], [142, 211, 214])})`; c.fillText(year, 0, ty); c.restore();
     if (glow > .01) { c.save(); c.globalCompositeOperation = 'soft-light'; const g = c.createRadialGradient(x, by - hc * .9, 0, x, by - hc * .9, hc * .6); g.addColorStop(0, `rgba(255,206,150,${.75 * glow})`); g.addColorStop(1, 'rgba(255,206,150,0)'); c.fillStyle = g; c.beginPath(); c.rect(x - 106 * k0, by - hc * .9, 212 * k0, hc * .6); c.fill(); c.restore(); }
   };
