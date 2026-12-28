@@ -331,7 +331,7 @@ function yearDraw(c, small) {
   for (let i = 0; i < 5; i++) { const s = `${2023 + i} will be my year`, y = y0 + lh * i; c.fillText(s, x, y); if (i < 4) c.fillRect(x - c.measureText(s).width - z * .14, y - z * .33, c.measureText(s).width + z * .28, z * .085); } c.restore();
 }
 // ---------- me: 시계처럼 둘러선 비전보드. 손가락이 닿은 단어만 2027 올해의 색(Aqua Splash)이 된다
-const WISH = [['soft life', .052], ['glow up', .046], ['self love', .04], ['travel', .044], ['inner peace', .038], ['in love', .046], ['luck', .056], ['abundance', .04], ['dream job', .044], ['pilates', .038], ['clear skin', .042], ['good hair', .04]], AQUA = [133, 206, 209], BASE2 = [[255, 211, 230], [221, 208, 255]];
+const WISH = [['soft life', .052], ['glow up', .046], ['self love', .04], ['travel', .044], ['inner peace', .038], ['in love', .046], ['luck', .056], ['abundance', .04], ['dream job', .044], ['pilates', .038], ['clear skin', .042], ['good hair', .04]], AQUA = [133, 206, 209], WHITE = [255, 255, 255];
 function wishBoxes(c, small) {
   const m = min(W, H), k = small ? 1.3 : 1.14, tall = W < H, rx = tall ? W * .4 : H * .56, ry = H * (small ? .3 : tall ? .41 : .4), cy0 = H * (small ? .46 : .49);
   return WISH.map(([s, z0], i) => { const z = m * z0 * k, an = i * PI / 6; c.font = `600 ${z}px ${DF}`; const hw = c.measureText(s).width / 2, pad = m * .025; return {s, z, hw, x: clamp(W / 2 + sin(an) * rx, hw + pad, W - hw - pad), y: cy0 - cos(an) * ry}; });
@@ -341,7 +341,7 @@ function meDraw(c, q, t, small) {
   const m = min(W, H), f = main(); c.save(); c.textBaseline = 'middle'; c.textAlign = 'center'; const L = wishBoxes(c, small); q.mix ||= L.map(() => 0);
   if (small) q.pick = floor(t / 900) % 12; else { for (const h of hands) if (h.l && t - h.seen < 60) { const n = wishAt(L, ...h.l[8]); if (n >= 0) { q.pick = n; break; } } if (rub) { const n = wishAt(L, rub.x, rub.y); if (n >= 0) q.pick = n; } }
   c.shadowColor = 'rgba(70,40,65,.38)';
-  L.forEach((o, i) => { const v = q.mix[i] += ((q.pick === i ? 1 : 0) - q.mix[i]) * (small ? .6 : .28), b = BASE2[i % 2], z = o.z * (1 + .16 * v); c.font = `${v > .5 ? 700 : 600} ${z}px ${DF}`; c.shadowBlur = small ? 0 : z * .24; c.fillStyle = `rgb(${b.map((n, k) => round(n + (AQUA[k] - n) * v))})`; c.fillText(o.s, o.x, o.y); });
+  L.forEach((o, i) => { const v = q.mix[i] += ((q.pick === i ? 1 : 0) - q.mix[i]) * (small ? .6 : .28), b = WHITE, z = o.z * (1 + .16 * v); c.font = `${v > .5 ? 700 : 600} ${z}px ${DF}`; c.shadowBlur = small ? 0 : z * .24; c.fillStyle = `rgb(${b.map((n, k) => round(n + (AQUA[k] - n) * v))})`; c.fillText(o.s, o.x, o.y); });
   const z = m * .11; c.font = `700 ${z}px ${DF}`; c.shadowBlur = small ? 0 : z * .16; c.fillStyle = '#fff'; c.fillText('me', clamp(f.x, W * .3, W * .7), min(f.y + f.h * 1.05, H * (small ? .62 : .765))); c.restore();
 }
 // ---------- 2026 → 2027: 해가 뜨고, 6 과 7 이 두 손에서 번갈아 오르내린다
