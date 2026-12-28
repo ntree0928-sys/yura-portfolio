@@ -13,8 +13,8 @@ const HATS = {lamb: {wrap: 1}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {phot
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
-    name: 'Angel Sheep', tag: 'NEW', gate: 'Happy New Year with Angel Sheep', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lamb', 'feather', 'spark', 'can26', 'can27', 'pool', 'flame'],
-    items: ['lucky money', 'true love', 'good sleep', 'dream job', 'glow up', 'travel', 'good news', 'sweet life', '777'], foot: 'Happy New Year with Angel Sheep',
+    name: 'Angel of Sheep 2027ver.', tag: 'NEW', year: '2027', gate: 'Happy New Year', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lamb', 'feather', 'spark', 'can26', 'can27', 'pool', 'flame'],
+    items: ['lucky money', 'true love', 'good sleep', 'dream job', 'glow up', 'travel', 'good news', 'sweet life', '777'], foot: 'Happy New Year with Angel of Sheep',
     fx: [
       {name: 'angel', angel: 1, help: '어깨까지 나오게 조금 멀리서 찍으면 날개가 활짝 보여요'},
       {name: 'me core', me: 1, help: '갖고 싶은 단어에 손가락을 대 보세요. 2초 뒤에 나한테 와요'},
@@ -51,7 +51,7 @@ function sprite(c, k, i, x, y, size, rot = 0) {
 }
 
 // ---------- 첫 화면 카드
-const cards = Object.entries(BOOTHS).map(([k, b]) => `<button class="card" data-go="${k}" style="--k:${b.bg}"><img src="img/thumb_${k}.jpg" alt="">${b.tag ? `<b>${b.tag}</b>` : ''}<span class="pill">${b.name}</span></button>`);
+const cards = Object.entries(BOOTHS).map(([k, b]) => `<button class="card" data-go="${k}" style="--k:${b.bg}"><img src="img/thumb_${k}.jpg?2" alt="">${b.year ? `<i class="yr">${b.year}</i>` : ''}${b.tag ? `<b>${b.tag}</b>` : ''}<span class="pill">${b.name}</span></button>`);
 cards.push('<div class="card soon"><img src="img/soon.webp" alt=""><p>곧 열려요</p></div>'); $('grid').innerHTML = cards.join('');
 
 // ---------- 추적 모델
@@ -813,7 +813,7 @@ const flag = v => { try { if (v === undefined) return sessionStorage.getItem('ca
 let wantCam = false;
 function open(k) {
   key = k; B = BOOTHS[k]; stop(); lucky = null; cur = 0; busy = false; 
-  $('bname').textContent = "Yura's Photo Booth : " + B.name; $('gt').textContent = B.gate; $('help').hidden = $('count').hidden = true; waitStep = ''; $('wait').hidden = true; $('shot').disabled = $('flip').disabled = true;
+  $('bname').textContent = B.name.length > 12 ? B.name : "Yura's Photo Booth : " + B.name; $('gt').textContent = B.gate; $('help').hidden = $('count').hidden = true; waitStep = ''; $('wait').hidden = true; $('shot').disabled = $('flip').disabled = true;
   $('tiles').innerHTML = B.fx.map((e, i) => `<div class="tile"><canvas></canvas><span class="pill">${e.name}</span><button data-i="${i}" aria-label="${e.name}"></button>${e.help ? `<button class="q" data-q="${i}" aria-label="${e.name} 설명">?</button>` : ''}</div>`).join(''); $('tiles').dataset.n = B.fx.length <= 4 ? 4 : B.fx.length === 5 ? 5 : B.fx.length <= 6 ? 6 : B.fx.length === 7 ? 7 : B.fx.length > 9 ? 10 : 9; tc = [...document.querySelectorAll('.tile canvas')].map(c => c.getContext('2d'));
   size(innerHeight > innerWidth); reset(); tuneReset(); toGrid(true); $('gate').hidden = false; gateMsg(flag() === k ? '카메라가 허용됐어요. 한 번만 더 눌러 주세요' : '카메라를 켜면 바로 시작돼요'); flag('');
   tray(); show('booth'); getFiles().catch(() => {}); imgReady(k).catch(() => {}); if (wantCam) { wantCam = false; $('cam').onclick(); }
