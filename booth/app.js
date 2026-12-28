@@ -96,7 +96,7 @@ function waiting(step, title, sub) { waitStep = step; clearTimeout(slowT); const
 const cv = $('cv'), cx = cv.getContext('2d');
 function mk(w, h, o) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', o)]; }
 let live = false, W = 810, H = 1080, B, key, src, isPhoto = false, stream, run = 0, busy = false, S = [], cur = 0, gridOn = true, mode = 'one';
-const A = {grain: .5, beauty: .45, size: 1, x: 0, y: 0, zoom: 1.25};
+const A = {flash: .6, grain: .5, beauty: .45, size: 1, x: 0, y: 0, zoom: 1.25};
 const [base, bx] = mk(W, H), [person, px] = mk(W, H), [det, dx] = mk(480, 360), [sc, sx] = mk(256, 256), [mc, mx] = mk(256, 256), [bp, bpx] = mk(270, 360, {willReadFrequently: true});
 const [mc2, ms] = mk(144, 144); // 윤곽 계단을 부드럽게
 const MASK = new Float32Array(65536), mimg = mx.createImageData(256, 256); mimg.data.fill(255);
@@ -598,6 +598,14 @@ const smooth = (() => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(fin.p); bind(0, read); bind(2, src0); gl.uniform1i(fin.l('s'), 0); gl.uniform1i(fin.l('m'), 1); gl.uniform1i(fin.l('o'), 2); gl.uniform1f(fin.l('v'), v); gl.uniform2f(fin.l('z'), W, H); for (const i of [0, 1]) gl.uniform4f(fin.l('n' + i), ...(ns[i] || [0, 0, 0, 0])); gl.viewport(0, 0, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3); return cv2;
   };
 })();
+// 플래시: 얼굴 가까이는 환하게, 멀어질수록 어둡게 떨어지는 빛
+let flashOn = false;
+function flashLook(c) {
+  const f = main(), g = A.flash, m = max(f.w, min(W, H) * .16), far = hypot(W, H), fx = f.x, fy = f.y; c.save();
+  let q = c.createRadialGradient(fx, fy + m * .3, m * .9, fx, fy + m * .3, far * .78); q.addColorStop(0, 'rgba(20,20,34,0)'); q.addColorStop(.45, `rgba(20,20,34,${.42 * g})`); q.addColorStop(1, `rgba(12,12,24,${.85 * g})`); c.fillStyle = q; c.fillRect(0, 0, W, H);
+  q = c.createRadialGradient(fx, fy, 0, fx, fy, m * 2.4); q.addColorStop(0, `rgba(255,252,246,${.62 * g})`); q.addColorStop(.5, `rgba(255,252,246,${.4 * g})`); q.addColorStop(1, 'rgba(255,252,246,0)'); c.globalCompositeOperation = 'soft-light'; c.fillStyle = q; c.fillRect(0, 0, W, H);
+  q = c.createRadialGradient(fx, fy, 0, fx, fy, m * 1.9); q.addColorStop(0, `rgba(255,250,244,${.26 * g})`); q.addColorStop(1, 'rgba(255,250,244,0)'); c.globalCompositeOperation = 'screen'; c.fillStyle = q; c.fillRect(0, 0, W, H); c.restore();
+}
 function beautify() {
   const v = A.beauty; if (!v || !faces.length) return; const mw = round(W / 8), mh = round(H / 8); if (fm.width !== mw || fm.height !== mh) { fm.width = mw; fm.height = mh; sk.width = mw; sk.height = mh; }
   // 이마는 머리선까지 넓힌다
@@ -807,7 +815,7 @@ function grain(c, t) {
 }
 function loop(id) {
   if (id !== run) return; requestAnimationFrame(() => loop(id)); const t = performance.now(); if (t - last < (live && !face ? 80 : 15)) return; last = t; if (!grab()) return;
-  if (live) { tick++; try { track(t); } catch (e) { if (tick < 5) console.warn(e); } beautify(); webcam(); }
+  if (live) { tick++; try { track(t); } catch (e) { if (tick < 5) console.warn(e); } beautify(); webcam(); if (flashOn) flashLook(bx); }
   const go = (q, c, small) => { const dt = min(small ? .12 : .05, (t - (q.last || t - 16)) / 1000); q.last = t; step(q, dt, t, small); if (q.e.blue) blueprint(); draw(c, q, t, small); };
   const raw = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(base, 0, 0, c.canvas.width, c.canvas.height); };
   if (gridOn) { if (live) { const L = [0, 1, 2].slice(0, S.length).map(() => turn++ % S.length); if (hasMask && L.some(i => behind(S[i].e))) cutPerson(); for (const i of L) go(S[i], tc[i], true); } else tc.forEach(raw); }
@@ -870,10 +878,11 @@ function route() { const k = location.hash.slice(1); if (BOOTHS[k]) open(k); els
 addEventListener('hashchange', route);
 
 // ---------- 조절
-const AD = {grain: ['a-grain', v => v / 100, v => v], beauty: ['a-beauty', v => v / 100, v => v], size: ['a-size', v => v / 100, v => v + '%'], y: ['a-y', v => v / 100, v => v], x: ['a-x', v => v / 100, v => v], zoom: ['a-zoom', v => 1.25 + v * (v < 0 ? .005 : .015), v => v > 0 ? '+' + v : v < 0 ? '−' + -v : 0]};
+const AD = {flash: ['a-flash', v => v / 100, v => v], grain: ['a-grain', v => v / 100, v => v], beauty: ['a-beauty', v => v / 100, v => v], size: ['a-size', v => v / 100, v => v + '%'], y: ['a-y', v => v / 100, v => v], x: ['a-x', v => v / 100, v => v], zoom: ['a-zoom', v => 1.25 + v * (v < 0 ? .005 : .015), v => v > 0 ? '+' + v : v < 0 ? '−' + -v : 0]};
 function tuneSync() { for (const k in AD) { const [i, f, s] = AD[k], v = +$(i).value; A[k] = f(v); $(i).nextElementSibling.textContent = s(v); } }
 function tuneReset() { for (const k in AD) $(AD[k][0]).value = $(AD[k][0]).defaultValue; tuneSync(); }
 $('adj').oninput = tuneSync; $('a-reset').onclick = tuneReset; $('tune').onclick = () => { const h = $('adj').hidden = !$('adj').hidden; $('tune').setAttribute('aria-pressed', !h); };
+$('bolt').onclick = () => { flashOn = !flashOn; $('bolt').setAttribute('aria-pressed', flashOn); $('booth').classList.toggle('lit', flashOn); $('adj').classList.toggle('fl', flashOn); };
 $('modes').onclick = e => { const m = e.target.closest('[data-m]')?.dataset.m; if (!m || busy || rec?.state === 'recording') return; if (m === 'video' && !recType) return; mode = m; for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.m === m); };
 
 // ---------- 찍기
@@ -881,7 +890,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), reel = []; // 찍은 것
 let cancel = false;
 async function snap(id) {
   const n = $('count'); n.hidden = false; for (let i = 0; i < 4; i++) { [...n.children].forEach((x, k) => x.classList.toggle('on', k === i)); await wait(i < 3 ? 800 : 160); if (id !== run || cancel) { n.hidden = true; return null; } }
-  const [c, x] = mk(W, H); x.drawImage(cv, 0, 0); const f = faces[0]; $('flash').className = ''; void $('flash').offsetWidth; $('flash').className = 'on'; setTimeout(() => { $('count').hidden = true; }, 200); return {c, face: f && {x: f.x, y: f.y, w: f.w}};
+  // 화면 전체를 하얗게 켜서 얼굴을 비추고, 카메라가 밝기를 맞출 시간을 준 뒤에 찍는다
+  if (flashOn && !isPhoto) { $('light').hidden = false; await wait(750); if (id !== run || cancel) { $('light').hidden = n.hidden = true; return null; } }
+  const [c, x] = mk(W, H); x.drawImage(cv, 0, 0); $('light').hidden = true; const f = faces[0]; $('flash').className = ''; void $('flash').offsetWidth; $('flash').className = 'on'; setTimeout(() => { $('count').hidden = true; }, 200); return {c, face: f && {x: f.x, y: f.y, w: f.w}};
 }
 const jpg = c => new Promise(r => c.toBlob(r, 'image/jpeg', .93));
 const thumb = c => { const [m, y] = mk(116, 116), q = min(c.width, c.height); y.drawImage(c, (c.width - q) / 2, (c.height - q) / 2, q, q, 0, 0, 116, 116); return m.toDataURL('image/jpeg', .8); };
