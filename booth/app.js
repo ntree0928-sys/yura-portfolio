@@ -8,20 +8,20 @@ const $ = i => document.getElementById(i), {PI, min, max, abs, hypot, random, fl
 const rr = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)], clamp = (v, a, b) => max(a, min(b, v));
 
 // 소품 시트: [장 수, 한 장의 픽셀 크기]
-const SHEETS = {note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], ruler: [1, 640], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
+const SHEETS = {fairy: [5, 512], note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], ruler: [1, 640], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
 const HATS = {sheep: {ext: 2.2, off: .25, k: .56}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {photo: 1.39}, cap: {ext: 2.25, off: .35, k: .5}};
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
-    name: '새해 복', tag: 'NEW', gate: '복 받을 준비 됐어요?', bg: '#23694a', accent: '#f6c9cf', img: ['note', 'coin', 'pouch', 'sheep'], back: 'note', item: 'pouch', itemK: 2.1,
+    name: '새해 복', tag: 'NEW', gate: '복 받을 준비 됐어요?', bg: '#23694a', accent: '#f6c9cf', img: ['fairy', 'note', 'coin', 'pouch', 'sheep'], back: 'note', item: 'pouch', itemK: 2.1,
     items: ['재물복', '인연복', '잠복', '먹을복', '합격복'], foot: '2027 새해 복 많이 받으세요',
     fx: [
+      {name: '복 뿌리는 요정', fairy: 1, help: '요정들이 복별을 솔솔 뿌려줘요. 입을 크게 벌리면 와르르 쏟아져요'},
       {name: '복 달라붙기', rain: MONEY, magnet: .9, rate: 20, help: '가만히 있으면 복이 달라붙고, 고개를 세게 흔들면 우수수 떨어져요'},
       {name: '양털 모자', hat: 'sheep'},
       {name: '올해의 복 뽑기', palm: 1, help: '손바닥을 활짝 펴면 올해의 복이 나와요. 주먹을 쥐었다 펴면 다시 뽑아요'},
       {name: '돈방석', pile: 'note', help: '배경이 돈으로 꽉 찰 때까지 잠깐 기다려 주세요'},
       {name: '달러 부채', crown: 'note'},
-      {name: '동전 샤워', rain: [['coin', 1, .36]], magnet: .5, rate: 26},
       {name: '복주머니 회전', orbit: 'pouch', orbitK: .56},
       {name: '왕달러', big: 'note'},
       {name: '복 풀세트', hat: 'sheep', rain: MONEY, magnet: .8, rate: 14, palm: 1, pile: 'note', help: '전부 한꺼번에! 손바닥을 펴면 뽑기도 돼요'}
@@ -318,8 +318,34 @@ function saveDraw(c, q, t, small) {
   }
   if (v.ph === 'off') { const k = min(1, d / .14), y = H / 2 * (1 - k) + 2, w = d < .16 ? W : W * max(0, 1 - (d - .16) / .18), x = (W - w) / 2; c.fillStyle = '#000'; c.fillRect(0, 0, W, H / 2 - (H / 2 - y) * 1 >= 0 ? H / 2 - (H / 2) * (1 - k) - 2 : 0); c.fillRect(0, H / 2 + (H / 2) * (1 - k) + 2, W, H); if (k >= 1) { c.fillRect(0, 0, W, H); if (w > 1) box(c, x, H / 2 - 3, w, 6, 3, '#fff'); } }
 }
+// ---------- 복 뿌리는 요정
+// [시트 칸, 가로, 세로, 크기, 별이 나오는 곳(칸 가운데 기준)]
+const FAIRY = [[0, -.29, .13, .37, -.02, .4], [3, .31, .2, .36, -.14, -.42], [1, -.35, .5, .33, .18, -.36], [2, .35, .6, .29, 0, .4]];
+const STARS = [['#ffc83d', '#7a4a12'], ['#f9b3c8', '#8a3a55'], ['#b9d4f2', '#34557f'], ['#fff3c4', '#8a6420']].map(([f, l]) => { const [c, x] = mk(160, 160); x.translate(80, 84); x.beginPath(); for (let i = 0; i < 10; i++) { const a = -PI / 2 + i * PI / 5, r = i % 2 ? 36 : 68; x[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r); } x.closePath(); x.lineJoin = 'round'; x.lineWidth = 13; x.strokeStyle = l; x.stroke(); x.lineWidth = 7; x.strokeStyle = f; x.stroke(); x.fillStyle = f; x.fill(); const g = x.createLinearGradient(-40, -60, 40, 60); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(.55, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fill(); return [c, x, l]; });
+const GLINT = (() => { const [c, x] = mk(96, 96); x.translate(48, 48); const g = x.createRadialGradient(0, 0, 0, 0, 0, 46); g.addColorStop(0, 'rgba(255,240,190,.75)'); g.addColorStop(.4, 'rgba(255,225,140,.2)'); g.addColorStop(1, 'rgba(255,225,140,0)'); x.fillStyle = g; x.fillRect(-48, -48, 96, 96); x.fillStyle = '#fffdf2'; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, r = i % 2 ? 7 : 42; x[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r); } x.fill(); return c; })();
+let starText = false; const letters = () => { if (starText) return; starText = true; for (const [, x, l] of STARS) { x.fillStyle = l; x.font = `800 50px ${DF}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('복', 0, 5); } };
+function fairyAt(n, t) {
+  const [k, px0, py0, s0, ex, ey] = FAIRY[n], m = min(W, H), s = m * s0 * A.size, f = main(); let x = W / 2 + clamp(px0 * W, -m * .72, m * .72), y = H * py0; const a = t / 1000 + n * 1.9;
+  x += sin(a * .8) * m * .022; y += sin(a * 1.25) * m * .018; // 얼굴이 가까우면 옆으로 비켜난다
+  if (faces.length && abs(y - f.y) < f.h * .62 + s * .3) { const need = f.w * .56 + s * .4; if (abs(x - f.x) < need) x = f.x + (px0 < 0 ? -1 : 1) * need; }
+  x = clamp(x, s * .3, W - s * .3); const r = sin(a * 1.1) * .07; return {k, s, x, y, r, ex: x + (ex * cos(r) - ey * sin(r)) * s, ey: y + (ex * sin(r) + ey * cos(r)) * s};
+}
+function fairyStep(q, dt, t, small) {
+  const L = q.stars ||= [], cap = small ? 34 : 110, m = min(W, H), f = main(), wow = faces.some(f => f.mouth > .13);
+  const add = (n, age) => { const o = fairyAt(n, t), big = random() < .42, p = {x: o.ex + rr(-.02, .02) * m, y: o.ey, vx: (n % 2 ? -1 : 1) * rr(-.04, .2) * m, vy: rr(-.16, .02) * m, big, c: floor(random() * 4), s: m * (big ? rr(.068, .118) : rr(.022, .05)) * (small ? 1.35 : 1), r: rr(-.5, .5), w: rr(-1.1, 1.1), a: 0, life: rr(3.4, 5.2), ph: rr(0, 6)}; L.push(p); for (let g = 0; g < age; g += .1) move(p, .1); };
+  const move = (p, d) => { p.a += d; p.vy += m * .085 * d; p.vx *= 1 - .35 * d; p.x += (p.vx + sin(p.a * 1.7 + p.ph) * m * .03) * d; p.y += p.vy * d; p.r += p.w * d; if (faces.length) { const dx = (p.x - f.x) / (f.w * .66), dy = (p.y - f.y) / (f.h * .66), e = hypot(dx, dy); if (e < 1) p.x += (dx < 0 ? -1 : 1) * (1 - e) * f.w * 4 * d; } };
+  if (!q.warm) { q.warm = 1; for (let i = 0; i < cap * .6; i++) add(i % 4, rr(0, 4)); }
+  q.sp = (q.sp || 0) + dt * (small ? 8 : wow ? 60 : 19); while (q.sp > 1) { q.sp--; if (L.length < cap * (wow ? 1.6 : 1)) add(floor(random() * 4), 0); }
+  for (const p of L) move(p, dt); q.stars = L.filter(p => p.a < p.life && p.y < H + p.s);
+}
+function fairyDraw(c, q, t, small) {
+  letters(); for (const p of q.stars || []) { const z = min(1, p.a * 5) * min(1, (p.life - p.a) * 2.2), tw = .8 + .2 * sin(t / 170 + p.ph * 3); c.save(); c.globalAlpha = z * (p.big ? 1 : .55 + .45 * sin(t / 130 + p.ph * 5)); c.translate(p.x, p.y); if (p.big) { c.rotate(sin(p.a * 1.3 + p.ph) * .34); const s = p.s * tw; c.drawImage(STARS[p.c][0], -s / 2, -s / 2, s, s); } else { const s = p.s * 1.7; c.drawImage(GLINT, -s / 2, -s / 2, s, s); } c.restore(); }
+  shade(c, small ? 0 : 9, 4); for (let n = 0; n < 4; n++) { const o = fairyAt(n, t); sprite(c, 'fairy', o.k, o.x, o.y, o.s, o.r); }
+  // 파랑새는 머리 위에
+  for (const f of faces) { const s = f.w * .42 * A.size, hop = abs(sin(t / 260)) * f.h * .018, d = f.h * .23 + s * .42 + hop; sprite(c, 'fairy', 4, f.tx + sin(f.roll) * d + A.x * W * .5, f.ty - cos(f.roll) * d - A.y * H * .5, s, f.roll + sin(t / 520) * .05); } shade(c, 0, 0);
+}
 function step(q, dt, t, small) {
-  const e = q.e, f = main(); q.t += dt; if (e.pink) pinkStep(q, t, small); if (e.save) saveStep(q, t, small);
+  const e = q.e, f = main(); q.t += dt; if (e.pink) pinkStep(q, t, small); if (e.save) saveStep(q, t, small); if (e.fairy) fairyStep(q, dt, t, small);
   if (e.rain && q.parts.length < (small ? 70 : 230)) { q.spawn += dt * e.rate * (small ? .7 : 1); while (q.spawn > 1) { addRain(q); q.spawn--; } }
   if (e.big && !q.warm) { q.warm = 1; for (let i = 0; i < 4; i++) { addRain(q, 1); q.parts[i].y = rr(.05, .7) * H; } }
   if (e.big && (q.bigT += dt) > .3) { q.bigT = 0; addRain(q, 1); }
@@ -410,6 +436,7 @@ function draw(c, q, t, small) {
   if (e.redo) redoDraw(c, q, t, small);
   if (e.tape) divaFront(c, t, small);
   if (e.pink) pinkDraw(c, q, t, small); if (e.save) saveDraw(c, q, t, small);
+  if (e.fairy) fairyDraw(c, q, t, small);
   if (e.palm) {
     const on = hands.filter(h => h.item >= 0);
     for (const h of on) {
