@@ -19,12 +19,12 @@ const BOOTHS = {
       {name: '복 뿌리는 요정', fairy: 1, help: '요정들이 네잎클로버를 솔솔 뿌려줘요. 입을 크게 벌리면 와르르 쏟아져요'},
       {name: '2026 → 2027', six: 1, help: '두 손바닥을 위로 펴고 번갈아 들어 보세요. 6이랑 7이 손에 올라타요'},
       {name: 'my year', year: 1, help: '올해는 진짜예요. 네 컷으로 찍으면 한 줄씩 지워져요'},
+      {name: 'me', me: 1, help: '두 손을 모으고 소원을 빌어 보세요'},
       {name: '복 달라붙기', rain: MONEY, magnet: .9, rate: 20, help: '가만히 있으면 복이 달라붙고, 고개를 세게 흔들면 우수수 떨어져요'},
       {name: '양털 모자', hat: 'lamb'},
       {name: '올해의 복 뽑기', palm: 1, help: '손바닥을 활짝 펴면 올해의 복이 나와요. 주먹을 쥐었다 펴면 다시 뽑아요'},
       {name: '돈방석', pile: 'note', help: '배경이 돈으로 꽉 찰 때까지 잠깐 기다려 주세요'},
       {name: '달러 부채', crown: 'note'},
-      {name: '동전 샤워', rain: [['coin', 1, .36]], magnet: .5, rate: 26},
       {name: '복주머니 회전', orbit: 'pouch', orbitK: .56},
       {name: '왕달러', big: 'note'},
       {name: '복 풀세트', hat: 'lamb', rain: MONEY, magnet: .8, rate: 14, palm: 1, pile: 'note', help: '전부 한꺼번에! 손바닥을 펴면 뽑기도 돼요'}
@@ -330,6 +330,15 @@ function yearDraw(c, q, t, small) {
     const cut = last ? 0 : clamp((a - .2) / .2, 0, 1), done = q.cutN != null ? i <= q.cutN : true; if (cut > 0 && done) { const w = c.measureText(s).width + z * .3; c.fillRect(-w / 2, -z * .035, w * cut, z * .085); } c.restore();
   } c.restore();
 }
+// ---------- me: 올해 나에게 올 것들. [글자, 가로, 세로, 크기, 색]
+const WISH = [['fashion', -.29, .15, .058, '#24324f'], ['blessings', .3, .2, .06, '#bdaaf5'], ['clear skin', -.31, .36, .054, '#ffffff'], ['clothes', -.32, .55, .058, '#f7a9a0'], ['peace', .33, .47, .056, '#f9aaa6'], ['luck', -.33, .82, .068, '#f3ea8c'], ['happiness', .28, .8, .056, '#93dce2']];
+function meDraw(c, q, t, small) {
+  const m = min(W, H), f = main(), T = small ? 9 : q.t; c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
+  const put = (s, x, y, z, col, a) => { const k = a < .45 ? 1 + .22 * sin(min(1, a / .45) * PI) : 1; c.save(); c.globalAlpha = clamp(a / .18, 0, 1); c.translate(x, y); c.scale(k, k); c.font = `700 ${z}px ${DF}`; c.shadowColor = col === '#24324f' ? 'rgba(255,255,255,.55)' : 'rgba(30,20,50,.35)'; c.shadowBlur = small ? 0 : z * .2; c.fillStyle = col; c.fillText(s, 0, 0); c.restore(); };
+  WISH.forEach(([s, px0, py0, z0, col], i) => { const a = T - .5 - i * .16; if (a <= 0) return; const z = m * z0 * (small ? 1.25 : 1.08), p = i * 2.1, y0 = small ? .2 + (py0 - .15) * .72 : py0; c.font = `700 ${z}px ${DF}`; const hw = c.measureText(s).width / 2; let x = W / 2 + clamp(px0 * W, -m * .62, m * .62) + sin(t / 1300 + p) * m * .014, y = H * y0 + sin(t / 950 + p * 1.7) * m * .013;
+    if (faces.length && y > f.y - f.h * .85 && y < f.y + f.h * .6) { const need = f.w * .54 + hw; if (abs(x - f.x) < need) x = f.x + (px0 < 0 ? -1 : 1) * need; } put(s, clamp(x, hw + m * .02, W - hw - m * .02), y, z, col, a); });
+  if (T > .1) put('me', f.x + sin(t / 1500) * m * .006, min(f.y + f.h * 1.22, H * (small ? .72 : .84)), m * .12, '#f5b6f2', T - .1); c.restore();
+}
 // ---------- 2026 → 2027: 해가 뜨고, 6 과 7 이 두 손에서 번갈아 오르내린다
 const DIGIT = Object.fromEntries(Object.entries({0: ['.####.', '######', '##..##', '##..##', '##..##', '##..##', '##..##', '######', '.####.'], 2: ['.####.', '######', '##..##', '....##', '...###', '.####.', '###...', '######', '######'], 6: ['.####.', '######', '##....', '#####.', '######', '##..##', '##..##', '######', '.####.'], 7: ['######', '######', '....##', '...###', '...##.', '..###.', '..##..', '..##..', '..##..']})
   .map(([k, rows]) => { const p = 26, [c, x] = mk(6 * p + 40, 9 * p + 40); const put = (dx, dy, col) => { x.fillStyle = col; rows.forEach((s, j) => [...s].forEach((v, i) => { if (v === '#') x.fillRect(14 + i * p + dx, 12 + j * p + dy, p + .6, p + .6); })); }; for (let n = 9; n > 0; n--) put(n, n, '#c08a5e'); put(0, 0, '#fbe3c6'); x.globalCompositeOperation = 'source-atop'; const g = x.createLinearGradient(0, 0, 0, c.height); g.addColorStop(0, 'rgba(255,255,255,.4)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,140,60,.18)'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); return [k, c]; }));
@@ -476,6 +485,7 @@ function draw(c, q, t, small) {
   if (e.redo) redoDraw(c, q, t, small);
   if (e.tape) divaFront(c, t, small);
   if (e.pink) pinkDraw(c, q, t, small); if (e.save) saveDraw(c, q, t, small);
+  if (e.me) meDraw(c, q, t, small);
   if (e.year) yearDraw(c, q, t, small);
   if (e.six) sixDraw(c, q, t, small);
   if (e.fairy) fairyDraw(c, q, t, small);
