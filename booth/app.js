@@ -18,7 +18,7 @@ const BOOTHS = {
     fx: [
       {name: 'angel', angel: 1, help: '어깨까지 나오게 조금 멀리서 찍으면 날개가 활짝 보여요'},
       {name: 'me core', me: 1, help: '갖고 싶은 단어에 손가락을 대 보세요. 2초 뒤에 나한테 와요'},
-      {name: '양 머리띠', hat: 'lamb'},
+      {name: 'angel sheep', hat: 'lamb'},
       {name: 'six seven', six: 1, help: '두 손바닥을 위로 펴고 번갈아 들어 보세요. 6이랑 7이 손에 올라타요'},
       {name: '회전목양', merry: 1, help: '빙글빙글 도는 양을 손가락으로 톡 누르면 멈추면서 올해의 복을 알려줘요. 화면을 눌러도 돼요'},
       {name: 'last candle', candle: 1, help: '입술을 오므리고 후~ 불어 보세요. 불꽃이 2027로 날아가요. 안 되면 화면을 톡!'}
@@ -623,9 +623,9 @@ function draw(c, q, t, small) {
   for (const p of q.parts) if (p.st) { const pop = p.a < .22 ? 1 + .28 * sin(p.a / .22 * PI) : 1; shade(c, sh && p.k !== 'foam' ? 7 : 0, 4); sprite(c, p.k, p.i, p.x, p.y, p.s * pop, p.r); } shade(c, 0, 0);
   if (e.hat && IMG[e.hat]) for (const f of faces) {
     const h = HATS[e.hat];
-    // 양 귀 머리띠: 그림 352 x 250, 띠 안쪽은 가운데 176, 위 38, 폭 146. 머리카락 꼭대기를 찾아 걸친다
+    // 양 귀 머리띠: 그림 352 x 250, 띠 안쪽은 가운데 176, 위 37, 폭 131. 머리카락 꼭대기를 찾아 걸친다
     if (h.wrap) {
-      if (!f.hw) continue; const k = f.hw * 1.03 / 146 * A.size, up = crown(f); c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.hr); c.translate(clamp(f.yaw, -.7, .7) * -f.w * .1, -up);
+      if (!f.hw) continue; const k = f.hw * 1.03 / 134 * A.size, up = crown(f); c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.hr); c.translate(clamp(f.yaw, -.7, .7) * -f.w * .1, -up);
       c.transform(1 - abs(clamp(f.yaw, -.7, .7)) * .12, 0, 0, 1, 0, 0); if (sh) { c.shadowColor = 'rgba(30,20,20,.42)'; c.shadowBlur = f.w * .055; c.shadowOffsetY = f.w * .03; }
       c.drawImage(IMG[e.hat], -176 * k, -25 * k, 352 * k, 250 * k); c.restore(); shade(c, 0, 0); continue; }
     if (h.photo) { if (!f.hw) continue; const s = f.hw * h.photo * A.size * 800 / 762, yw = clamp(f.yaw, -.7, .7); c.save(); c.translate(f.hx + ox, f.hy + oy); c.rotate(f.hr); c.translate(0, hatY(f)); c.save(); c.globalCompositeOperation = 'multiply'; c.translate(0, f.h * .025); c.scale(f.hw * .47, f.h * .09); { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(70,25,35,.62)'); g.addColorStop(.55, 'rgba(70,25,35,.28)'); g.addColorStop(1, 'rgba(70,25,35,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); } c.restore(); c.transform(1 - abs(yw) * .16, yw * .07, 0, 1, 0, 0); shade(c, sh ? 12 : 0, 7); c.drawImage(IMG[e.hat], -s / 2, -s * .6825, s, s); c.restore(); shade(c, 0, 0); continue; } const z = SHEETS[e.hat][1], unit = f.w * h.k * 1.12 * A.size, s = unit * h.ext * 2, [ax, ay] = cell(e.hat, clamp(4 + round(f.yaw / .2), 0, 8));
