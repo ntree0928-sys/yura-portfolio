@@ -22,12 +22,7 @@ const BOOTHS = {
       {name: 'me', me: 1, help: '갖고 싶은 단어에 손가락을 대면 2027 올해의 색으로 물들어요'},
       {name: '복 달라붙기', rain: MONEY, magnet: .9, rate: 20, help: '가만히 있으면 복이 달라붙고, 고개를 세게 흔들면 우수수 떨어져요'},
       {name: '양털 모자', hat: 'lamb'},
-      {name: '올해의 복 뽑기', palm: 1, help: '손바닥을 활짝 펴면 올해의 복이 나와요. 주먹을 쥐었다 펴면 다시 뽑아요'},
-      {name: '돈방석', pile: 'note', help: '배경이 돈으로 꽉 찰 때까지 잠깐 기다려 주세요'},
-      {name: '달러 부채', crown: 'note'},
-      {name: '복주머니 회전', orbit: 'pouch', orbitK: .56},
-      {name: '왕달러', big: 'note'},
-      {name: '복 풀세트', hat: 'lamb', rain: MONEY, magnet: .8, rate: 14, palm: 1, pile: 'note', help: '전부 한꺼번에! 손바닥을 펴면 뽑기도 돼요'}
+      {name: '올해의 복 뽑기', palm: 1, help: '손바닥을 활짝 펴면 올해의 복이 나와요. 주먹을 쥐었다 펴면 다시 뽑아요'}
     ]
   },
   arch: {
