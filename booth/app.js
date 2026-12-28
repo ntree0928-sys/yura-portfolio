@@ -8,8 +8,8 @@ const $ = i => document.getElementById(i), {PI, min, max, abs, hypot, random, fl
 const rr = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)], clamp = (v, a, b) => max(a, min(b, v));
 
 // 소품 시트: [장 수, 한 장의 픽셀 크기]
-const SHEETS = {note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], diva: [9, 512], shade: [9, 512], hoop: [1, 256], tape: [1, 768], clip: [1, 640], cap: [9, 512], sheet: [1, 1024], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
-const HATS = {sheep: {ext: 2.2, off: .25, k: .56}, helmet: {ext: 2.05, off: .45, k: .5}, diva: {ext: 2.0, off: .55, k: .505, low: .085}, cap: {ext: 2.25, off: .35, k: .5}};
+const SHEETS = {note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], diva: [9, 512], tape: [1, 768], clip: [1, 640], cap: [9, 512], sheet: [1, 1024], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
+const HATS = {sheep: {ext: 2.2, off: .25, k: .56}, helmet: {ext: 2.05, off: .45, k: .5}, diva: {ext: 2.05, off: .45, k: .52}, cap: {ext: 2.25, off: .35, k: .5}};
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
@@ -200,25 +200,14 @@ function pinkDraw(c, q, t, small) {
 }
 // ---------- Ctrl+S 눌렀어? work(복붙) → warn(저장하라고 뜸) → ok 또는 hang(응답 없음) → off(화면 꺼짐) → dead(다 날아감)
 const LOST = ['저장 안 한 8시간', '계단 상세도 전부', '방금 고친 입면', '어제의 나', '레이어 정리한 것'];
-// 핫걸 건축과: 립글로스, 후프 귀걸이, 선글라스, 파파라치 플래시
-function glamDraw(c, q, t, small) {
-  for (const f of faces) {
-    const lip = f.geo[1], o = f.geo[0], cx0 = lip.reduce((s, p) => s + p[0], 0) / lip.length, low = lip[15]; c.save(); c.globalCompositeOperation = 'soft-light'; c.globalAlpha = .75; c.fillStyle = '#e0185f'; c.beginPath(); lip.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](...p)); c.closePath(); c.fill(); c.restore();
-    c.save(); c.translate(cx0, low[1] - f.h * .022); c.rotate(f.roll); c.scale(f.w * .075, f.h * .011); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); c.restore();
-    for (const [n, s] of [[27, -1], [11, 1]]) { if (f.yaw * s > .38) continue; const p = o[n], z = f.w * .36, sw = clamp(-f.vx / f.w * .06, -.5, .5) + sin(t / 420 + s) * .035; c.save(); c.translate(p[0] + s * f.w * .035, p[1] - f.h * .06); c.rotate(sw); shade(c, small ? 0 : 6, 3); sprite(c, 'hoop', 0, 0, z * .37, z); c.restore(); }
-    const e = f.eyes.flatMap(e => [e.up[0], e.up[8]]), ex = e.reduce((s, p) => s + p[0], 0) / 4, ey = e.reduce((s, p) => s + p[1], 0) / 4, s = f.w * 1.27, [ax, ay, z] = cell('shade', clamp(4 + round(f.yaw / .2), 0, 8)); c.save(); c.translate(ex, ey + f.h * .015); c.rotate(f.roll); shade(c, small ? 0 : 10, 5); c.drawImage(IMG.shade, ax, ay, z, z, -s / 2, -s / 2, s, s); c.restore(); shade(c, 0, 0);
-  }
-  c.save(); c.globalCompositeOperation = 'soft-light'; const v = c.createRadialGradient(W / 2, H * .42, H * .15, W / 2, H * .5, H * .75); v.addColorStop(0, 'rgba(255,205,222,.38)'); v.addColorStop(1, 'rgba(60,8,38,.5)'); c.fillStyle = v; c.fillRect(0, 0, W, H); c.restore();
-  // 플래시: 얇은 십자 빛이 큐빅과 선글라스에서 번쩍
-  const f = main(); c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const k = (t / 1700 + i * .27) % 1; if (k > .3) continue; const n = floor(t / 1700 + i * .27) * 4 + i, h1 = (n * .618) % 1, h2 = (n * .414 + .2) % 1, a = sin(k / .3 * PI), x = f.x + (h1 - .5) * f.w * 1.1, y = i < 3 ? f.ty - f.h * (.02 + h2 * .4) : f.y - f.h * .15, R = f.w * (.16 + .2 * h2) * a; const g = c.createRadialGradient(x, y, 0, x, y, R * .5); g.addColorStop(0, `rgba(255,240,248,${.85 * a})`); g.addColorStop(1, 'rgba(255,190,220,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, R * .5, 0, 7); c.fill(); c.fillStyle = `rgba(255,255,255,${a})`; for (const [w, l] of [[R, R * .018], [R * .018, R]]) { c.beginPath(); c.ellipse(x, y, w, l, 0, 0, 7); c.fill(); } } c.restore();
-}
 function divaDraw(c, q, t, small) {
   const p = H > W, z = p ? W * .43 : H * .46; shade(c, small ? 0 : 16, 6); sprite(c, 'clip', 0, W - z * .4, H - z * .4 + sin(t / 700) * H * .004, z, sin(t / 900) * .02); shade(c, 0, 0);
   const hs = hands.slice(0, 2).sort((a, b) => a.x - b.x), T = (h, k = 1) => { shade(c, small ? 0 : 14, 5); sprite(c, 'tape', 0, h.x + h.s * .28, h.y - h.s * .05, h.s * 2.5 * k, sin(t / 800) * .03); shade(c, 0, 0); };
   if (hs.length === 2) {
     const [a, b] = hs, dx = b.x - a.x, dy = b.y - a.y, L = hypot(dx, dy), w = clamp((a.s + b.s) * .15, 14, 50); c.save(); c.translate(a.x, a.y); c.rotate(Math.atan2(dy, dx)); shade(c, small ? 0 : 10, 5); c.fillStyle = '#ffd93b'; c.fillRect(0, -w / 2, L, w); shade(c, 0, 0); c.fillStyle = '#26262b'; const g = w * .28; for (let i = 0; i * g < L; i++) c.fillRect(i * g, -w / 2, max(1.5, w * .05), w * (i % 5 ? .28 : .5)); for (let i = 5; i * g < L - w; i += 5) txt(c, String(i), i * g + w * .3, w * .24, w * .36, i % 10 ? '#26262b' : '#d9261c', 'center', 800); c.fillStyle = '#c9ccd4'; c.fillRect(L - w * .12, -w * .7, w * .2, w * 1.4); c.restore();
-    T(a, .9);
+    T(a, .9); pill(c, floor(t / 2200) % 2 ? '매력: 측정 불가' : `폭 ${(L / main().w * 16 / 100).toFixed(2)}m · 허용 오차 0`, (a.x + b.x) / 2, max((a.y + b.y) / 2 + H * .055, main().y + main().h * .72), H * .027);
   } else if (hs.length) T(hs[0]); else T({x: W * .17, y: H * .82, s: min(W, H) * .15});
+  for (let i = 0; i < 7; i++) { const f = main(), v = (t / 1500 + i * .37) % 1, a = i * 2.4 + 1, s = sin(v * PI) * f.w * .09, x = f.x + cos(a) * f.w * (.95 + .2 * (i % 2)), y = f.y - f.h * .35 + sin(a) * f.h * .75; c.fillStyle = i % 2 ? '#fff' : '#ffd84d'; c.beginPath(); for (let k = 0; k < 8; k++) { const g = k * PI / 4, R = k % 2 ? s * .28 : s; c.lineTo(x + cos(g) * R, y + sin(g) * R); } c.fill(); }
 }
 const NOTE = [['다시 그려오세요', '교수님 안 돼요!! 저 졸업해요'], ['해치 빠졌다', '그건 그래픽이에요 교수님'], ['치수 다시', '이미 제출했어요…'], ['처음부터 다시', '저 이제 회사 가요']];
 function redoDraw(c, q, t, small) {
@@ -365,7 +354,6 @@ function draw(c, q, t, small) {
   for (const o of orb) if (o.z >= 0) { shade(c, sh ? 10 : 0, 5); sprite(c, e.orbit, o.i, o.x, o.y, o.s); } shade(c, 0, 0);
   if (e.arms) armsDraw(c, q, t, small, true);
   if (e.redo) redoDraw(c, q, t, small);
-  if (e.tape) glamDraw(c, q, t, small);
   if (e.tape) divaDraw(c, q, t, small);
   if (e.pink) pinkDraw(c, q, t, small); if (e.save) saveDraw(c, q, t, small);
   if (e.palm) {
