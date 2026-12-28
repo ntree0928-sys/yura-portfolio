@@ -18,7 +18,7 @@ const BOOTHS = {
     fx: [
       {name: 'angel', angel: 1, help: '어깨까지 나오게 조금 멀리서 찍으면 날개가 활짝 보여요'},
       {name: 'me core', me: 1, help: '갖고 싶은 단어에 손가락을 대 보세요. 2초 뒤에 나한테 와요'},
-      {name: '양 머리띠', hat: 'lamb'},
+      {name: '양 머리띠', hat: 'lamb', soft: 1},
       {name: 'six seven', six: 1, help: '두 손바닥을 위로 펴고 번갈아 들어 보세요. 6이랑 7이 손에 올라타요'},
       {name: '복 뽑기', palm: 1, help: '손바닥을 활짝 펴면 올해의 복이 비눗방울로 떠올라요. 주먹을 쥐었다 펴면 다시 뽑아요'},
       {name: 'last candle', candle: 1, help: '입술을 오므리고 후~ 불어 보세요. 불꽃이 2027로 날아가요. 안 되면 화면을 톡!'}
@@ -330,10 +330,15 @@ function yearDraw(c, small) {
   for (let i = 0; i < 5; i++) { c.fillStyle = '#ffd9f4'; const s = `${2023 + i} will be my year`, y = y0 + lh * i; c.fillText(s, x, y); if (i < 4) c.fillRect(x - c.measureText(s).width - z * .14, y - z * .33, c.measureText(s).width + z * .28, z * .085); } c.restore();
 }
 // ---------- last candle: 후 불면 2026 의 불꽃이 2027 로 날아가고, 2026 은 녹아내린다
-const BLOW = {base: null, on: 0, last: 0};
+const BLOW = {seen: [], on: 0, last: 0, v: 0, face: null};
 // 평소 입 모양을 기억해 두고, 그보다 확 오므라들면 부는 것으로 본다
 function blowing(f, t) {
-  const dt = min(.1, (t - BLOW.last) / 1000); BLOW.last = t; if (!f || f.lipW == null) return 0; const v = f.lipH / max(.05, f.lipW); if (BLOW.base == null) BLOW.base = v; const yes = v > BLOW.base * 1.24 && f.mouth < .16; if (!yes) BLOW.base += (v - BLOW.base) * (v < BLOW.base ? min(1, dt * 3) : min(1, dt * .35)); BLOW.on = clamp(BLOW.on + (yes ? dt : -dt * 2), 0, .7); return BLOW.on > .16 ? 1 : 0;
+  const gap = t - BLOW.last, dt = min(.1, gap / 1000); BLOW.last = t; if (!f || f.lipW == null || gap > 700) { BLOW.seen = []; BLOW.on = BLOW.v = 0; if (!f || f.lipW == null) return 0; }
+  // 입술을 둥글게 모을수록 커지는 값. 최근 5초 동안의 평소 얼굴 가운데 높은 쪽을 기준으로 삼아, 웃다가 돌아온 표정을 부는 것으로 보지 않는다
+  const raw = f.lipH / max(.05, f.lipW); BLOW.v ||= raw; BLOW.v += (raw - BLOW.v) * min(1, dt * 14); const v = BLOW.v, b = BLOW.seen, z = b.map(o => o[1]).sort((p, q) => p - q), base = z.length ? z[floor((z.length - 1) * .75)] : v;
+  const ready = b.length > 8 && t - b[0][0] > 1300, yes = ready && v > max(base * 1.2, 1.1) && f.lipW < .45 && f.mouth < .1 && abs(f.yaw) < .45;
+  if (!yes && (!b.length || t - b[b.length - 1][0] > 90)) { b.push([t, v]); while (b.length && t - b[0][0] > 5000) b.shift(); }
+  BLOW.on = clamp(BLOW.on + (yes ? dt : -dt * 3), 0, .8); return BLOW.on > .35 ? 1 : 0;
 }
 function candleDraw(c, q, t, small) {
   const m = min(W, H), f = faces[0], v = q.c ||= {b: 0, at: 0}, dt = clamp((t - (v.t || t - 16)) / 1000, .001, .1); v.t = t; const ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, seg = (s, a0, b0) => ez((s - a0) / (b0 - a0));
@@ -564,7 +569,8 @@ function draw(c, q, t, small) {
   const e = q.e, k = c.canvas.width / W, sh = !small, ox = A.x * W * .5, oy = -A.y * H * .5; c.setTransform(k, 0, 0, k, 0, 0); c.imageSmoothingQuality = small ? 'low' : 'medium';
   if (e.blue) return drawBlue(c, t); c.drawImage(base, 0, 0);
   const orb = e.orbit && faces.length ? faces.flatMap(f => [0, 1, 2, 3, 4].map(i => { const a = t / 900 + i * PI * .4, z = sin(a); return {i, z, x: f.x + ox + cos(a) * f.w * 1.3, y: f.ty - f.h * .16 + oy + z * f.h * .15, s: f.w * e.orbitK * A.size * (1 + z * .22)}; })).sort((a, b) => a.z - b.z) : [];
-  if (hasMask && (e.pile || e.crown || e.say || e.night || e.arms || e.master || e.tape || e.six || e.angel || orb.length)) {
+  if (hasMask && (e.pile || e.crown || e.say || e.night || e.arms || e.master || e.tape || e.six || e.angel || e.soft || orb.length)) {
+    if (e.soft) softBack(c);
     if (e.angel) angelBack(c, t, small); if (e.six) sunBack(c, q, t, small); if (e.tape) divaBack(c, t, small); if (e.night) nightBack(c, t); if (e.arms) armsDraw(c, q, t, small, false);
     if (e.say) wall(c, e.say, q, t); if (e.master) WALL.length ? gallery(c, t, small) : hall(c, t);
     if (e.pile && q.pile) c.drawImage(q.pile[0], 0, 0, W, H);
@@ -709,6 +715,16 @@ function sleepy(c, q, t, small) {
 }
 const mark = (c, e = {}) => { c.font = `500 ${H * .017}px ${TF}`; if (e.redo || e.arms) return; const mid = e.master || e.night || e.tape; c.textAlign = mid ? 'center' : 'right'; c.textBaseline = 'alphabetic'; c.fillStyle = e.say ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.85)'; c.fillText("Yura's Photo Booth", mid ? W * .46 : W - H * .018, H - H * .018); };
 // 배경을 바꾼 효과에서 사람 자리를 옮긴다. 거장: 왼쪽으로 작게, 안전: 글자 자리만큼 아래로
+// 인물 사진처럼 뒤만 흐리게. 사람을 지운 배경을 아주 작게 줄였다 늘려서 윤곽에 어두운 테가 번지지 않는다
+const SB = [[72, 72], [18, 18], [6, 6], [288, 288]].map(([w, h]) => mk(w, h));
+function softBack(c) {
+  const [[a, ax], [b, bx1], [d, dx], [u, ux]] = SB; for (const x of [ax, bx1, dx, ux]) x.imageSmoothingQuality = 'high';
+  ax.globalCompositeOperation = 'copy'; ax.drawImage(base, 0, 0, 72, 72); ax.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 2; i++) ax.drawImage(mc2, -1, -1, 74, 74);
+  bx1.globalCompositeOperation = 'copy'; bx1.drawImage(a, 0, 0, 18, 18); dx.globalCompositeOperation = 'copy'; dx.drawImage(b, 0, 0, 6, 6);
+  ax.globalCompositeOperation = 'destination-over'; ax.drawImage(b, 0, 0, 72, 72); ax.drawImage(b, 0, 0, 72, 72); for (let i = 0; i < 4; i++) ax.drawImage(d, 0, 0, 72, 72);
+  bx1.globalCompositeOperation = 'copy'; bx1.drawImage(a, 0, 0, 18, 18); ux.globalCompositeOperation = 'copy'; ux.drawImage(a, 0, 0, 288, 288); ux.globalCompositeOperation = 'source-over'; ux.globalAlpha = .6; ux.drawImage(b, 0, 0, 288, 288); ux.globalAlpha = 1;
+  c.drawImage(u, 0, 0, W, H); c.fillStyle = 'rgba(255,252,250,.2)'; c.fillRect(0, 0, W, H);
+}
 function pose(q, e) {
   const f = main(), p = H > W, k = e.master ? (p ? .8 : .86) : 1, dx = e.master && WALL.length ? W * .5 - f.x * k : e.master ? min(0, W * (p ? .31 : .35) - f.x * k) : 0, dy = e.master ? H * (1 - k) : clamp(H * (p ? .56 : .6) - f.y, 0, H * .2);
   if (!q.k) Object.assign(q, {k, dx, dy}); q.k = k; q.dx += (dx - q.dx) * .12; q.dy += (dy - q.dy) * .12;
@@ -720,7 +736,7 @@ function drawBlue(c, t) {
   for (const f of faces) { const w = f.w * .56, y = f.ty - f.h * .42, x = f.x + f.w * .95; dim(f.x - w, y, f.x + w, y, '얼굴 폭 = 1모듈'); dim(x, f.ty, x, f.y + f.h / 2, '천장고 충분함', 1); c.setLineDash([16, 6, 3, 6]); c.lineWidth = 2; c.beginPath(); c.moveTo(f.x, y - u * 3); c.lineTo(f.x, H - m); c.stroke(); c.setLineDash([]); c.lineWidth = 3; }
   const w = H * .3, h = H * .085, x = W - m - w, y = H - m - h; c.fillStyle = 'rgba(24,70,178,.9)'; c.fillRect(x, y, w, h); c.strokeRect(x, y, w, h); c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = `700 ${u * 1.15}px ${TF}`; c.fillText('인물 정면도  S=1:1', x + u * .6, y + h * .32); c.font = `500 ${u * .8}px ${TF}`; c.fillText("Yura's Photo Booth  최종_진짜최종", x + u * .6, y + h * .7);
 }
-const behind = e => e.pile || e.crown || e.orbit || e.say || e.night || e.master || e.pink || e.redo || e.arms || e.tape || e.six || e.angel;
+const behind = e => e.pile || e.crown || e.orbit || e.say || e.night || e.master || e.pink || e.redo || e.arms || e.tape || e.six || e.angel || e.soft;
 let tc = [], turn = 0;
 // 노트북 웹캠 느낌: 살짝 낮은 화질, 뜬 검정, 옅은 색. 자글자글한 노이즈는 소품까지 다 그린 뒤 마지막에 덮는다
 const [lo, lox] = mk(10, 10), [vg, vgx] = mk(64, 64), NOISE = [0, 1, 2, 3].map(() => { const [c, x] = mk(256, 256), im = x.createImageData(256, 256), d = im.data, n = () => (random() + random() + random() - 1.5) * 62; for (let i = 0; i < d.length; i += 4) { const l = 128 + n(); d[i] = l + n() * .4; d[i + 1] = l + n() * .25; d[i + 2] = l + n() * .55; d[i + 3] = 255; } x.putImageData(im, 0, 0); return c; });
