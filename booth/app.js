@@ -55,7 +55,7 @@ function sprite(c, k, i, x, y, size, rot = 0) {
 
 // ---------- 첫 화면 카드
 const cards = Object.entries(BOOTHS).map(([k, b]) => `<button class="card" data-go="${k}" style="--k:${b.bg}"><img src="img/thumb_${k}.jpg" alt="">${b.tag ? `<b>${b.tag}</b>` : ''}<span class="pill">${b.name}</span></button>`);
-cards.push('<div class="card soon"><img src="img/soon.jpg" alt=""><span class="pill">곧 열려요</span></div>'); $('grid').innerHTML = cards.join('');
+cards.push('<div class="card soon"><p>곧 열려요</p></div>'); $('grid').innerHTML = cards.join('');
 
 // ---------- 추적 모델
 // 구글 MediaPipe 엔진과 모델. gzip 으로 줄여 담았다(확장자만 wasm). 못 풀면 원본을 받는다
