@@ -3,7 +3,7 @@
 <title>Yura's Photo Booth</title>
 <meta name="claude:search" content="카메라로 찍는 웹 포토부스 모음. 카드에서 부스를 고르면 아홉 가지 효과가 내 얼굴 위에 실시간으로 보인다. 복돈과 복주머니가 달라붙는 새해 부스, 안전모와 도면의 건축과 부스가 있다. 한 장, 네 컷, 영상으로 찍어 저장한다. AR 필터, 네컷사진, photo booth.">
 <meta name="theme-color" content="#f6f6f7"><link rel="icon" href="img/icon.png"><link rel="apple-touch-icon" href="img/icon.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script>if(!/iPhone|iPad|Macintosh/.test(navigator.userAgent)){var l=document.createElement('link');l.rel='stylesheet';l.href='https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';document.head.appendChild(l)}</script><link rel="modulepreload" href="app.js"><link rel="modulepreload" href="lib/vision.js">
 <style>
 :root{--bg:#f5f5f7;--ink:#1d1d1f;--sub:#6a6a70;--line:rgba(0,0,0,.13);--blue:#0071e3;--red:#ff3b30;--bar:linear-gradient(#fbfbfc,#ededf0);--btn:linear-gradient(#fff,#f4f4f6);color-scheme:light}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -59,6 +59,7 @@ button:active,.btn:active{filter:brightness(.93)}button:focus-visible,.btn:focus
 #gate h3{font-size:22px;font-weight:400;line-height:1.3}#gm{color:var(--sub);max-width:25em}#gate .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px}.btn{display:inline-flex;align-items:center;position:relative}
 .pf,.file{position:absolute;width:1px;height:1px;opacity:0}
 #wait{position:absolute;inset:0;z-index:5;background:rgba(240,240,243,.66);-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;transition:opacity .35s}#wait.bye{opacity:0;pointer-events:none}
+#wait.mini{inset:auto auto 14px 50%;transform:translateX(-50%);width:auto;flex-direction:row;gap:8px;padding:8px 14px 8px 10px;border-radius:99px;background:rgba(250,250,252,.82);white-space:nowrap;box-shadow:0 2px 14px rgba(0,0,0,.12);pointer-events:none}#wait.mini svg{width:18px;height:18px;margin:0}#wait.mini strong,#wait.mini #bar{display:none}#wait.mini p{min-height:0;font-size:13px;margin:0}
 #wait svg{width:44px;height:44px;fill:#4a4a50;stroke:none;margin-bottom:8px;will-change:transform;animation:spin 1s steps(12) infinite!important}@keyframes spin{to{transform:rotate(360deg)}}
 #wait strong{font-size:19px;font-weight:400}#wait p{color:#55555b;min-height:1.45em}#bar{width:190px;height:6px;border-radius:9px;background:rgba(0,0,0,.13);overflow:hidden;margin-top:8px}#bar i{display:block;height:100%;width:100%;background:var(--blue);border-radius:9px;transform:translateX(-100%);transition:transform .25s}
 #flash{position:absolute;inset:0;z-index:6;background:#fff;opacity:0;pointer-events:none}#flash.on{animation:fl .55s}@keyframes fl{0%,15%{opacity:1}100%{opacity:0}}
