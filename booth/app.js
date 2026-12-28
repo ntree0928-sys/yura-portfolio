@@ -19,7 +19,7 @@ const BOOTHS = {
       {name: '복 뿌리는 요정', fairy: 1, help: '요정들이 네잎클로버를 솔솔 뿌려줘요. 입을 크게 벌리면 와르르 쏟아져요'},
       {name: '2026 → 2027', six: 1, help: '두 손바닥을 위로 펴고 번갈아 들어 보세요. 6이랑 7이 손에 올라타요'},
       {name: 'my year', year: 1, help: '올해는 진짜예요'},
-      {name: 'me', me: 1, help: '두 손을 모으고 소원을 빌어 보세요'},
+      {name: 'me', me: 1, help: '올해 나한테 올 것들이에요'},
       {name: '복 달라붙기', rain: MONEY, magnet: .9, rate: 20, help: '가만히 있으면 복이 달라붙고, 고개를 세게 흔들면 우수수 떨어져요'},
       {name: '양털 모자', hat: 'lamb'},
       {name: '올해의 복 뽑기', palm: 1, help: '손바닥을 활짝 펴면 올해의 복이 나와요. 주먹을 쥐었다 펴면 다시 뽑아요'},
@@ -98,7 +98,7 @@ function waiting(step, title, sub) { waitStep = step; clearTimeout(slowT); const
 const cv = $('cv'), cx = cv.getContext('2d');
 function mk(w, h, o) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', o)]; }
 let live = false, W = 810, H = 1080, B, key, src, isPhoto = false, stream, run = 0, busy = false, S = [], cur = 0, gridOn = true, mode = 'one';
-const A = {grain: .5, beauty: .45, size: 1, x: 0, y: 0, zoom: 1};
+const A = {grain: .5, beauty: .45, size: 1, x: 0, y: 0, zoom: 1.25};
 const [base, bx] = mk(W, H), [person, px] = mk(W, H), [det, dx] = mk(480, 360), [sc, sx] = mk(256, 256), [mc, mx] = mk(256, 256), [bp, bpx] = mk(270, 360, {willReadFrequently: true});
 const [mc2, ms] = mk(144, 144); // 윤곽 계단을 부드럽게
 const MASK = new Float32Array(65536), mimg = mx.createImageData(256, 256); mimg.data.fill(255);
@@ -123,7 +123,7 @@ function trackFace(t) {
     const p = i => [l[i].x * W, l[i].y * H], a = p(234), b = p(454), top = p(10), chin = p(152), nose = p(1);
     const w = hypot(b[0] - a[0], b[1] - a[1]), h = hypot(chin[0] - top[0], chin[1] - top[1]);
     return {x: (top[0] + chin[0]) / 2, y: (top[1] + chin[1]) / 2, tx: top[0], ty: top[1], w: max(w, h * .68), h, roll: Math.atan2(chin[0] - top[0], chin[1] - top[1]) * -1, yaw: ((nose[0] - a[0]) / ((b[0] - a[0]) || 1) - .5) * 1.9, seen: t, vx: 0, vy: 0, ...fit(l), mouth: hypot(p(13)[0] - p(14)[0], p(13)[1] - p(14)[1]) / (h || 1),
-      geo: [OVAL.map(p), LIPS.map(p), ...BROWS.map(b => b.map(p)), p(50), p(280), p(117), p(346)],
+      geo: [OVAL.map(p), LIPS.map(p), ...BROWS.map(b => b.map(p)), p(50), p(280), p(117), p(346), p(48), p(278), p(132), p(361), p(172), p(397), p(6), p(9), p(199), p(195), p(198), p(420)],
       eyes: [[[33, 246, 161, 160, 159, 158, 157, 173, 133], [33, 7, 163, 144, 145, 153, 154, 155, 133], 105], [[362, 398, 384, 385, 386, 387, 388, 466, 263], [362, 382, 381, 380, 374, 373, 390, 249, 263], 334]].map(([u, l, br]) => ({up: u.map(p), lo: l.map(p), brow: p(br)}))};
   });
   const nx = [];
@@ -330,14 +330,12 @@ function yearDraw(c, small) {
   const m = min(W, H), z = m * (small ? .07 : .045), lh = z * 1.24, x = small ? W * .94 : W * .965, y0 = H * (small ? .62 : .935) - lh * 4; c.save(); c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.font = `700 ${z}px ${DF}`; c.fillStyle = '#ffd9f4'; c.shadowColor = 'rgba(60,10,45,.4)'; c.shadowBlur = small ? 0 : z * .2;
   for (let i = 0; i < 5; i++) { const s = `${2023 + i} will be my year`, y = y0 + lh * i; c.fillText(s, x, y); if (i < 4) c.fillRect(x - c.measureText(s).width - z * .14, y - z * .33, c.measureText(s).width + z * .28, z * .085); } c.restore();
 }
-// ---------- me: 올해 나에게 올 것들. [글자, 가로, 세로, 크기, 색]
-const WISH = [['fashion', -.29, .15, .058, '#24324f'], ['blessings', .3, .2, .06, '#bdaaf5'], ['clear skin', -.31, .36, .054, '#ffffff'], ['clothes', -.32, .55, .058, '#f7a9a0'], ['peace', .33, .47, .056, '#f9aaa6'], ['luck', -.33, .82, .068, '#f3ea8c'], ['happiness', .28, .8, .056, '#93dce2']];
+// ---------- me: 비전보드. [글자, 가장자리에서 떨어진 정도, 세로, 크기, 색 0 핑크 1 라벤더]. 움직임 없이 me 만 흰색
+const WISH = {left: [['soft life', .06, .1, .052, 0], ['clear skin', .035, .205, .038, 1], ['pilates', .1, .3, .034, 0], ['dream job', .035, .405, .045, 1], ['8h of sleep', .05, .51, .032, 0], ['abundance', .03, .62, .042, 0], ['matcha', .11, .72, .034, 1], ['luck', .05, .85, .058, 0]], right: [['glow up', .05, .085, .05, 1], ['self love', .1, .185, .037, 0], ['inner peace', .035, .29, .04, 0], ['travel', .1, .39, .034, 1], ['good hair', .03, .49, .036, 0], ['main character', .035, .6, .033, 1], ['in love', .07, .71, .05, 0], ['good news', .04, .83, .038, 1]]};
 function meDraw(c, q, t, small) {
-  const m = min(W, H), f = main(), T = small ? 9 : q.t; c.save(); c.textAlign = 'center'; c.textBaseline = 'middle';
-  const put = (s, x, y, z, col, a) => { const k = a < .45 ? 1 + .22 * sin(min(1, a / .45) * PI) : 1; c.save(); c.globalAlpha = clamp(a / .18, 0, 1); c.translate(x, y); c.scale(k, k); c.font = `700 ${z}px ${DF}`; c.shadowColor = col === '#24324f' ? 'rgba(255,255,255,.55)' : 'rgba(30,20,50,.35)'; c.shadowBlur = small ? 0 : z * .2; c.fillStyle = col; c.fillText(s, 0, 0); c.restore(); };
-  WISH.forEach(([s, px0, py0, z0, col], i) => { const a = T - .5 - i * .16; if (a <= 0) return; const z = m * z0 * (small ? 1.25 : 1.08), p = i * 2.1, y0 = small ? .2 + (py0 - .15) * .72 : py0; c.font = `700 ${z}px ${DF}`; const hw = c.measureText(s).width / 2; let x = W / 2 + clamp(px0 * W, -m * .62, m * .62) + sin(t / 1300 + p) * m * .014, y = H * y0 + sin(t / 950 + p * 1.7) * m * .013;
-    if (faces.length && y > f.y - f.h * .85 && y < f.y + f.h * .6) { const need = f.w * .54 + hw; if (abs(x - f.x) < need) x = f.x + (px0 < 0 ? -1 : 1) * need; } put(s, clamp(x, hw + m * .02, W - hw - m * .02), y, z, col, a); });
-  if (T > .1) put('me', f.x + sin(t / 1500) * m * .006, min(f.y + f.h * 1.22, H * (small ? .72 : .84)), m * .12, '#f5b6f2', T - .1); c.restore();
+  const m = min(W, H), f = main(), big = small ? 1.5 : 1.12; c.save(); c.textBaseline = 'middle'; c.shadowColor = 'rgba(70,40,65,.38)';
+  for (const side of ['left', 'right']) { c.textAlign = side; for (const [s, ex, y, z0, col] of WISH[side]) { if (small && z0 < .038) continue; const z = m * z0 * big; c.font = `600 ${z}px ${DF}`; c.shadowBlur = small ? 0 : z * .24; c.fillStyle = col ? '#ddd0ff' : '#ffd3e6'; c.fillText(s, side === 'left' ? ex * W : W - ex * W, H * (small ? .17 + y * .66 : y)); } }
+  const z = m * .11; c.textAlign = 'center'; c.font = `700 ${z}px ${DF}`; c.shadowBlur = small ? 0 : z * .16; c.fillStyle = '#fff'; c.fillText('me', f.x, min(f.y + f.h * 1.2, H * (small ? .72 : .86))); c.restore();
 }
 // ---------- 2026 → 2027: 해가 뜨고, 6 과 7 이 두 손에서 번갈아 오르내린다
 const sunRise = (q, small) => small ? 1 : 1 - Math.pow(1 - clamp(q.t / 3.2, 0, 1), 3);
@@ -436,28 +434,49 @@ function step(q, dt, t, small) {
 // ---------- 그리기
 function grab() {
   const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height; if (!sw) return false;
-  const k = max(W / sw, H / sh) * A.zoom, w = sw * k, h = sh * k; bx.save(); if (!isPhoto) { bx.translate(W, 0); bx.scale(-1, 1); } bx.drawImage(src, (W - w) / 2, (H - h) * .42, w, h); bx.restore(); return true;
+  const k = max(W / sw, H / sh) * max(1, isPhoto || (!gridOn && S[cur]?.e.six) ? A.zoom / 1.25 : A.zoom), w = sw * k, h = sh * k; bx.save(); if (!isPhoto) { bx.translate(W, 0); bx.scale(-1, 1); } bx.drawImage(src, (W - w) / 2, (H - h) * .42, w, h); bx.restore(); return true;
 }
 // 살짝 보정: 얼굴형은 건드리지 않고 피부 결, 그늘, 혈색만 다듬는다. 세기는 A.beauty (0~1)
 const OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109], LIPS = [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146], BROWS = [[70, 63, 105, 66, 107, 55, 65, 52, 53, 46], [300, 293, 334, 296, 336, 285, 295, 282, 283, 276]];
 const [b1, b1x] = mk(10, 10), [b2, b2x] = mk(10, 10), [sk, skx] = mk(10, 10), [fm, fmx] = mk(10, 10);
+// 피부결: 색이 비슷한 이웃끼리만 섞어서 눈썹, 머리카락, 윤곽은 그대로 두고 잡티와 노이즈만 고르게 한다
+const smooth = (() => {
+  const cv2 = document.createElement('canvas'), gl = cv2.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: false}); if (!gl) return null;
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, prog = f => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;varying vec2 u;void main(){u=a*.5+.5;gl_Position=vec4(a,0.,1.);}')); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, 'precision highp float;varying vec2 u;uniform sampler2D s,m,o;uniform vec2 r;uniform float k,v;' + f)); gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); return gl.getProgramParameter(p, gl.LINK_STATUS) ? {p, l: n => gl.getUniformLocation(p, n)} : null; };
+  const blur = prog('void main(){float h=texture2D(m,u).a;vec3 c=texture2D(s,u).rgb;if(h<.01){gl_FragColor=vec4(c,1.);return;}vec3 t=c;float w=1.;for(int i=1;i<33;i++){float f=float(i),q=sqrt(f/32.),a=f*2.39996;vec3 n=texture2D(s,u+vec2(cos(a),sin(a))*r*q).rgb;vec3 d=n-c;float g=exp(-dot(d,d)/(k*k))*(1.15-q);t+=n*g;w+=g;}gl_FragColor=vec4(t/w,1.);}');
+  // 마지막에 콧볼을 살짝 모으고(n: 가운데 x, y, 콧볼 폭, 기울기) 피부를 맑게 밝힌다
+  const fin = prog('uniform vec4 n0,n1;uniform vec2 z;float t;vec2 nose(vec2 q,vec4 n){if(n.z<1.)return q;vec2 d=q-n.xy;float c=cos(n.w),e=sin(n.w);vec2 l=vec2(d.x*c+d.y*e,-d.x*e+d.y*c);float g=1.-smoothstep(.12,1.,length(l/vec2(n.z*1.15,n.z*.78)));t=max(t,g);l.x*=1.+.3*v*g;return n.xy+vec2(l.x*c-l.y*e,l.x*e+l.y*c);}void main(){t=0.;vec2 q=vec2(u.x,1.-u.y)*z;q=nose(nose(q,n0),n1);vec2 w=vec2(q.x/z.x,1.-q.y/z.y);float h=texture2D(m,u).a;vec3 b=texture2D(o,w).rgb,c=mix(texture2D(s,w).rgb,b,.14);float y=dot(c,vec3(.3,.59,.11));float e=smoothstep(.16,.4,y)*smoothstep(-.03,.05,c.r-c.b);c=mix(c,vec3(y),.13*v*e);c+=v*e*.34*c*(1.-c)*vec3(1.03,1.,1.03);c=mix(b,c,min(1.,v*1.15));float a=max(smoothstep(0.,.85,h),smoothstep(0.,.12,t));gl_FragColor=vec4(c*a,a);}');
+  if (!blur || !fin) return null; gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b); return t; };
+  const src0 = tex(), mask = tex(), F = [0, 1].map(() => ({t: tex(), f: gl.createFramebuffer()})); let cw = 0, ch = 0;
+  const bind = (n, t) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, t); };
+  return (from, m, fw, v, ns) => {
+    if (gl.isContextLost()) return null; const w = round(W * .62), h = round(H * .62); if (cw !== w || ch !== h) { cw = w; ch = h; cv2.width = W; cv2.height = H; for (const x of F) { gl.bindTexture(gl.TEXTURE_2D, x.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.bindFramebuffer(gl.FRAMEBUFFER, x.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x.t, 0); } }
+    gl.viewport(0, 0, w, h); bind(1, mask); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, m); bind(0, src0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, from);
+    gl.useProgram(blur.p); gl.uniform1i(blur.l('s'), 0); gl.uniform1i(blur.l('m'), 1); let read = src0;
+    [[.028, .17], [.062, .1], [.03, .1]].forEach(([rad, k], i) => { gl.bindFramebuffer(gl.FRAMEBUFFER, F[i % 2].f); bind(0, read); gl.uniform2f(blur.l('r'), fw * rad * (.6 + .6 * v) / W, fw * rad * (.6 + .6 * v) / H); gl.uniform1f(blur.l('k'), k); gl.drawArrays(gl.TRIANGLES, 0, 3); read = F[i % 2].t; });
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(fin.p); bind(0, read); bind(2, src0); gl.uniform1i(fin.l('s'), 0); gl.uniform1i(fin.l('m'), 1); gl.uniform1i(fin.l('o'), 2); gl.uniform1f(fin.l('v'), v); gl.uniform2f(fin.l('z'), W, H); for (const i of [0, 1]) gl.uniform4f(fin.l('n' + i), ...(ns[i] || [0, 0, 0, 0])); gl.viewport(0, 0, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3); return cv2;
+  };
+})();
 function beautify() {
-  const v = A.beauty; if (!v || !faces.length) return; const q = 4, w = round(W / q), h = round(H / q); if (sk.width !== w) { for (const c of [b1, sk]) { c.width = w; c.height = h; } b2.width = round(w / 3); b2.height = round(h / 3); fm.width = round(w / 3); fm.height = round(h / 3); }
-  for (const c of [b1x, b2x, skx, fmx]) c.imageSmoothingQuality = 'high'; b1x.drawImage(base, 0, 0, w, h); b2x.drawImage(b1, 0, 0, b2.width, b2.height);
-  // 피부만 남는 마스크. 아주 작게 그려서 가장자리가 저절로 부드러워진다
-  const z = fm.width / W, poly = (l, k = 1) => { const cx0 = l.reduce((s, p) => s + p[0], 0) / l.length, cy0 = l.reduce((s, p) => s + p[1], 0) / l.length; fmx.beginPath(); l.forEach((p, i) => fmx[i ? 'lineTo' : 'moveTo'](cx0 + (p[0] - cx0) * k, cy0 + (p[1] - cy0) * k)); fmx.closePath(); fmx.fill(); };
-  fmx.setTransform(1, 0, 0, 1, 0, 0); fmx.clearRect(0, 0, fm.width, fm.height); fmx.setTransform(z, 0, 0, z, 0, 0); fmx.fillStyle = '#fff'; for (const f of faces) poly(f.geo[0], .96);
-  fmx.globalCompositeOperation = 'destination-out'; for (const f of faces) { poly(f.geo[1], 1.06); poly(f.geo[2], 1.05); poly(f.geo[3], 1.05); for (const e of f.eyes) poly([...e.up, ...e.lo.slice().reverse()], 1.3); } fmx.globalCompositeOperation = 'source-over';
-  const skin = () => { skx.globalCompositeOperation = 'copy'; skx.drawImage(fm, 0, 0, w, h); skx.globalCompositeOperation = 'source-in'; };
-  bx.save(); bx.imageSmoothingQuality = 'high';
-  skin(); skx.drawImage(b2, 0, 0, w, h); bx.globalAlpha = .55 * v; bx.globalCompositeOperation = 'lighten'; bx.drawImage(sk, 0, 0, W, H); bx.globalAlpha = .38 * v; bx.globalCompositeOperation = 'source-over'; bx.drawImage(sk, 0, 0, W, H); // 결
-  skin(); skx.fillStyle = '#fff1ea'; skx.fillRect(0, 0, w, h); bx.globalAlpha = .26 * v; bx.globalCompositeOperation = 'soft-light'; bx.drawImage(sk, 0, 0, W, H); // 얼굴 조명
-  const glow = (p, rx, ry, col, al, op) => { const g = bx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(${col},${al * v})`); g.addColorStop(1, `rgba(${col},0)`); bx.save(); bx.globalAlpha = 1; bx.globalCompositeOperation = op; bx.translate(...p); bx.scale(rx, ry); bx.fillStyle = g; bx.beginPath(); bx.arc(0, 0, 1, 0, 7); bx.fill(); bx.restore(); };
+  const v = A.beauty; if (!v || !faces.length) return; const mw = round(W / 8), mh = round(H / 8); if (fm.width !== mw || fm.height !== mh) { fm.width = mw; fm.height = mh; sk.width = mw; sk.height = mh; }
+  // 이마는 머리선까지 넓힌다
+  const brow = f => f.geo[0].map(p => { const u = -((p[0] - f.x) * -sin(f.roll) + (p[1] - f.y) * cos(f.roll)) / (f.h * .5), k = clamp(u - .2, 0, 1) * f.h * .2; return [p[0] + sin(f.roll) * k, p[1] - cos(f.roll) * k]; });
+  // 얼굴 마스크. 가장자리를 넓게 흐려서 경계가 안 보이게 한다. 눈과 입술은 뺀다
+  const path = (x, l, k) => { const cx0 = l.reduce((s, p) => s + p[0], 0) / l.length, cy0 = l.reduce((s, p) => s + p[1], 0) / l.length; x.beginPath(); l.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](cx0 + (p[0] - cx0) * k, cy0 + (p[1] - cy0) * k)); x.closePath(); };
+  fmx.setTransform(1, 0, 0, 1, 0, 0); fmx.clearRect(0, 0, mw, mh); fmx.setTransform(1 / 8, 0, 0, 1 / 8, 0, 0); fmx.fillStyle = '#fff'; for (const f of faces) for (let i = 0; i < 9; i++) { fmx.globalAlpha = .24; path(fmx, brow(f), 1.05 - i * .024); fmx.fill(); }
+  fmx.globalCompositeOperation = 'destination-out'; for (const f of faces) for (let i = 0; i < 4; i++) { fmx.globalAlpha = .45; path(fmx, f.geo[1], 1.12 - i * .05); fmx.fill(); for (const e of f.eyes) { path(fmx, [...e.up, ...e.lo.slice().reverse()], 1.45 - i * .12); fmx.fill(); } } fmx.globalCompositeOperation = 'source-over'; fmx.globalAlpha = 1;
+  bx.save(); bx.imageSmoothingQuality = 'high'; const out = smooth?.(base, fm, max(...faces.map(f => f.w)), v, faces.map(f => { const [p, q] = [f.geo[8], f.geo[9]]; return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, hypot(q[0] - p[0], q[1] - p[1]), Math.atan2(q[1] - p[1], q[0] - p[0])]; })); if (out) bx.drawImage(out, 0, 0, W, H);
+  const glow = (p, rx, ry, col, al) => { const g = bx.createRadialGradient(0, 0, 0, 0, 0, 1); for (const [s, k] of [[0, 1], [.3, .8], [.6, .34], [.85, .06], [1, 0]]) g.addColorStop(s, `rgba(${col},${al * v * k})`); bx.save(); bx.globalCompositeOperation = 'soft-light'; bx.translate(...p); bx.scale(rx, ry); bx.fillStyle = g; bx.beginPath(); bx.arc(0, 0, 1, 0, 7); bx.fill(); bx.restore(); };
   for (const f of faces) {
-    for (const p of [f.geo[4], f.geo[5]]) glow(p, f.w * .2, f.w * .14, '255,96,110', .34, 'soft-light'); for (const p of [f.geo[6], f.geo[7]]) glow(p, f.w * .15, f.w * .07, '255,238,226', .5, 'soft-light'); // 볼, 눈 밑
-    bx.globalAlpha = .34 * v; bx.globalCompositeOperation = 'soft-light'; bx.fillStyle = '#e0384f'; bx.beginPath(); f.geo[1].forEach((p, i) => bx[i ? 'lineTo' : 'moveTo'](...p)); bx.closePath(); bx.fill(); // 입술
+    const g = f.geo, w = f.w, S0 = '92,52,56', L0 = '255,250,246', T = (i, k = 0) => [g[i][0] + (f.x - g[i][0]) * k, g[i][1]];
+    for (const i of [10, 11]) glow(T(i, .1), w * .13, w * .26, S0, .3); for (const i of [12, 13]) glow(T(i, .14), w * .2, w * .15, S0, .28); // 옆얼굴과 턱선 음영
+    for (const i of [18, 19]) glow(g[i], w * .035, w * .1, S0, .26); // 콧대 옆
+    glow(g[14], w * .05, w * .15, L0, .4); glow(g[17], w * .045, w * .12, L0, .34); glow(g[15], w * .26, w * .2, L0, .13); glow(g[16], w * .11, w * .06, L0, .28); for (const i of [6, 7]) glow(g[i], w * .15, w * .09, L0, .24); // 콧대, 이마, 턱, 눈 밑 하이라이트
+    for (const i of [4, 5]) { glow(g[i], w * .26, w * .18, '255,92,114', .34); glow(g[i], w * .15, w * .1, '255,100,122', .14); } // 볼
+    bx.globalCompositeOperation = 'soft-light'; bx.fillStyle = '#e2244a'; for (const [k, o] of [[1.04, .1], [.99, .12], [.9, .12], [.76, .13]]) { bx.globalAlpha = o * v; path(bx, g[1], k); bx.fill(); } // 입술: 안쪽이 더 붉게
   }
-  bx.globalAlpha = .1 * v; bx.globalCompositeOperation = 'screen'; bx.drawImage(b2, 0, 0, W, H); bx.globalAlpha = .16 * v; bx.globalCompositeOperation = 'soft-light'; bx.fillStyle = '#fff4ec'; bx.fillRect(0, 0, W, H); bx.restore();
+  bx.restore();
 }
 function cutPerson() { px.globalCompositeOperation = 'copy'; px.drawImage(base, 0, 0); px.globalCompositeOperation = 'destination-in'; px.imageSmoothingQuality = 'high'; ms.globalCompositeOperation = 'copy'; ms.imageSmoothingQuality = 'high'; ms.drawImage(mc, 0, 0, 144, 144); px.drawImage(mc2, 0, 0, W, H); px.globalCompositeOperation = 'source-over'; }
 function blueprint() {
@@ -704,12 +723,16 @@ $('cam').onclick = () => begin(async () => {
 });
 for (const i of document.querySelectorAll('.file')) i.onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f && !busy) begin(async () => { const im = new Image(); im.src = URL.createObjectURL(f); await im.decode(); const k = min(1, 1600 / max(im.naturalWidth, im.naturalHeight)), [c, x] = mk(round(im.naturalWidth * k), round(im.naturalHeight * k)); x.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(im.src); return c; }, true); };
 for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { wantCam = true; location.hash === '#' + b.dataset.go ? route() : location.hash = b.dataset.go; };
-for (const b of document.querySelectorAll('[data-home]')) b.onclick = () => { history.replaceState(null, '', '#home'); route(); };
+for (const b of document.querySelectorAll('[data-home]')) b.onclick = () => {
+  // 필터 화면에서는 필터 모음으로, 모음에서는 부스 고르기로
+  if (live && !gridOn) { if (busy) cancel = true; if (rec?.state === 'recording') stopRec(); toGrid(true); return; }
+  history.replaceState(null, '', '#home'); route();
+};
 function route() { const k = location.hash.slice(1); if (BOOTHS[k]) open(k); else { stop(); show('home'); } }
 addEventListener('hashchange', route);
 
 // ---------- 조절
-const AD = {grain: ['a-grain', v => v / 100, v => v], beauty: ['a-beauty', v => v / 100, v => v], size: ['a-size', v => v / 100, v => v + '%'], y: ['a-y', v => v / 100, v => v], x: ['a-x', v => v / 100, v => v], zoom: ['a-zoom', v => v / 100, v => (v / 100).toFixed(1) + '배']};
+const AD = {grain: ['a-grain', v => v / 100, v => v], beauty: ['a-beauty', v => v / 100, v => v], size: ['a-size', v => v / 100, v => v + '%'], y: ['a-y', v => v / 100, v => v], x: ['a-x', v => v / 100, v => v], zoom: ['a-zoom', v => 1.25 + v * (v < 0 ? .005 : .015), v => v > 0 ? '+' + v : v < 0 ? '−' + -v : 0]};
 function tuneSync() { for (const k in AD) { const [i, f, s] = AD[k], v = +$(i).value; A[k] = f(v); $(i).nextElementSibling.textContent = s(v); } }
 function tuneReset() { for (const k in AD) $(AD[k][0]).value = $(AD[k][0]).defaultValue; tuneSync(); }
 $('adj').oninput = tuneSync; $('a-reset').onclick = tuneReset; $('tune').onclick = () => { const h = $('adj').hidden = !$('adj').hidden; $('tune').setAttribute('aria-pressed', !h); };
@@ -717,8 +740,9 @@ $('modes').onclick = e => { const m = e.target.closest('[data-m]')?.dataset.m; i
 
 // ---------- 찍기
 const wait = ms => new Promise(r => setTimeout(r, ms)), reel = []; // 찍은 것들. 페이지를 닫으면 사라진다
+let cancel = false;
 async function snap(id) {
-  const n = $('count'); n.hidden = false; for (let i = 0; i < 4; i++) { [...n.children].forEach((x, k) => x.classList.toggle('on', k === i)); await wait(i < 3 ? 800 : 160); if (id !== run) { n.hidden = true; return null; } }
+  const n = $('count'); n.hidden = false; for (let i = 0; i < 4; i++) { [...n.children].forEach((x, k) => x.classList.toggle('on', k === i)); await wait(i < 3 ? 800 : 160); if (id !== run || cancel) { n.hidden = true; return null; } }
   const [c, x] = mk(W, H); x.drawImage(cv, 0, 0); const f = faces[0]; $('flash').className = ''; void $('flash').offsetWidth; $('flash').className = 'on'; setTimeout(() => { $('count').hidden = true; }, 200); return {c, face: f && {x: f.x, y: f.y, w: f.w}};
 }
 const jpg = c => new Promise(r => c.toBlob(r, 'image/jpeg', .93));
@@ -729,7 +753,7 @@ $('shot').onclick = async () => {
   const four = mode === 'four', q = S[cur], story = q.e.save, say = s => { $('hint').hidden = false; $('hint').textContent = s; };
   for (let i = 0; i < (four ? 4 : 1); i++) {
     if (story) { const n = four ? i : 2; q.parts = []; q.v = {ph: 'cut', cut: n, t0: 0}; say(`${four ? `${i + 1} / 4 · ` : ''}${CUTS[n][0]}`); await wait(1100); }
-    const s = await snap(id); if (!s) { if (story) q.v = null; $('hint').hidden = true; busy = false; return; } got.push(s); if (four && !story) say(`${i + 1} / 4`); await wait(450);
+    const s = await snap(id); if (!s) { if (story) q.v = null; $('hint').hidden = true; busy = false; if (cancel) { cancel = false; $('shot').disabled = false; } return; } got.push(s); if (four && !story) say(`${i + 1} / 4`); await wait(450);
   }
   if (story) q.v = null;
   $('hint').hidden = true; busy = false; $('shot').disabled = false;
