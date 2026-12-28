@@ -8,12 +8,12 @@ const $ = i => document.getElementById(i), {PI, min, max, abs, hypot, random, fl
 const rr = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)], clamp = (v, a, b) => max(a, min(b, v));
 
 // 소품 시트: [장 수, 한 장의 픽셀 크기]
-const SHEETS = {note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], ruler: [1, 640], cap: [9, 512], sheet: [1, 1024], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
+const SHEETS = {note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], ruler: [1, 640], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
 const HATS = {sheep: {ext: 2.2, off: .25, k: .56}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {photo: 1.39}, cap: {ext: 2.25, off: .35, k: .5}};
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
-    name: '새해 복', tag: 'NEW', gate: '복 받을 준비 됐어요?', bg: '#23694a', accent: '#f6c9cf', back: 'note', item: 'pouch', itemK: 2.1,
+    name: '새해 복', tag: 'NEW', gate: '복 받을 준비 됐어요?', bg: '#23694a', accent: '#f6c9cf', img: ['note', 'coin', 'pouch', 'sheep'], back: 'note', item: 'pouch', itemK: 2.1,
     items: ['재물복', '인연복', '잠복', '먹을복', '합격복'], foot: '2027 새해 복 많이 받으세요',
     fx: [
       {name: '복 달라붙기', rain: MONEY, magnet: .9, rate: 20, help: '가만히 있으면 복이 달라붙고, 고개를 세게 흔들면 우수수 떨어져요'},
@@ -28,14 +28,12 @@ const BOOTHS = {
     ]
   },
   arch: {
-    name: '건축과 생존', tag: 'NEW', gate: '마감까지 살아남기', bg: '#1d4fc4', accent: '#ffce1f', back: 'plan', item: 'model', itemK: 2.7,
+    name: '건축과 생존', tag: 'NEW', gate: '마감까지 살아남기', bg: '#1d4fc4', accent: '#ffce1f', img: ['plan', 'tool', 'helmet', 'model', 'stack', 'desk', 'clock', 'master', 'trophy', 'dhat', 'tape', 'hammer', 'ruler', 'arm', 'pen', 'laptop'], back: 'plan', item: 'model', itemK: 2.7,
     items: ['새벽 3시의 박공집', '어긋난 유리탑', '아치 파빌리온', '빙글빙글 계단탑', '루버 타워'], foot: '건축과 생존 기록 2027',
     fx: [
-      {name: '핑크 탈출', pink: 1, help: '손바닥으로 문지르면 깎이고, 검지만 펴면 열선이 돼요. 화면을 문질러도 돼요'},
       {name: 'Ctrl+S 눌렀어?', save: 1, help: '깜짝 놀란 표정으로 찍어보세요. 네 컷으로 찍으면 4컷 만화가 돼요'},
       {name: '거장의 크리틱', master: 1, help: '거장이 매섭게 크리틱해요. 톡 누르면 바뀌고, 사진을 넣으면 뒤에 액자로 걸려요'},
       {name: '건축과 디바', hat: 'dhat', tape: 1, help: '안전모가 커 보이면 조금 멀리서 찍어보세요'},
-      {name: '다시 그려오세요', hat: 'cap', redo: 1, help: '졸업식까지 따라온 빨간 펜이에요. 도면 윗부분을 손으로 잡아 보세요'},
       {name: '손이 모자라', arms: 1, help: '입에 펜을 물고 팔 네 개가 더 생겨요. 입을 벌리면 더 빨라져요'},
       {name: '마감 3시간 전', night: 1, help: '눈이 스르르 감기고 눈물이 나요. 하품하듯 입을 크게 벌려 보세요'},
       {name: '안전안전안전', hat: 'helmet', say: '안전'},
@@ -46,7 +44,7 @@ const BOOTHS = {
 const DF = '"Pretendard Variable",-apple-system,"Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif', TF = DF;
 
 // ---------- 이미지
-const IMG = {}, imgReady = Promise.all(Object.keys(SHEETS).map(async k => { const i = new Image(); i.src = `img/${k}.webp`; await i.decode(); IMG[k] = i; }));
+const IMG = {}, IMGP = {}, imgReady = b => Promise.all(BOOTHS[b].img.map(k => IMGP[k] ||= (async () => { const i = new Image(); i.src = `img/${k}.webp`; await i.decode(); IMG[k] = i; })().catch(e => { delete IMGP[k]; throw e; })));
 const cell = (k, i) => { const [n, s] = SHEETS[k], c = min(n, 6); return [(i % c) * s, floor(i / c) * s, s]; };
 function sprite(c, k, i, x, y, size, rot = 0) {
   if (k === 'foam') { c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, size / 2, 0, 7); c.fill(); c.fillStyle = 'rgba(90,100,120,.22)'; c.beginPath(); c.arc(x + size * .1, y + size * .14, size * .3, 0, 7); c.fill(); return; }
@@ -60,30 +58,36 @@ const cards = Object.entries(BOOTHS).map(([k, b]) => `<button class="card" data-
 cards.push('<div class="card soon"><img src="img/soon.jpg" alt=""><span class="pill">곧 열려요</span></div>', '<p class="motto" lang="en"><span>relax diva</span> <span>you’re going</span> <span>to be an</span> <span>ARCHITECT.</span></p>'); $('grid').innerHTML = cards.join('');
 
 // ---------- 추적 모델
-const FILES = [['lib/vision_wasm_internal.wasm', 9502124], ['lib/hand_landmarker.json', 10425490], ['lib/face_landmarker.json', 5011478], ['lib/selfie_segmenter.json', 332730]]; // json 은 구글 MediaPipe 모델을 글자로 담은 것
-let bufsP, models, face, hand, seg;
+// 구글 MediaPipe 엔진과 모델. gzip 으로 줄여 담았다(확장자만 wasm). 못 풀면 원본을 받는다
+const FILES = {engine: ['vision_wasm_internal.wasm', 2889819], face: ['face_landmarker.json', 3337428], seg: ['selfie_segmenter.json', 212154], hand: ['hand_landmarker.json', 5823840]}, BASE = ['engine', 'face', 'seg'];
+let bufsP, models, face, hand, seg, handP, fs, make, handFile;
 const nap = (ms = 40) => new Promise(r => setTimeout(r, ms));
 let pct = 0; const progress = p => { pct = p; $('bar').firstElementChild.style.transform = `translateX(${(p * .85 - 1) * 100}%)`; if (waitStep === 'load') $('ws').textContent = p < 1 ? `효과 내려받는 중 ${round(p * 100)}%` : '받은 효과를 펼치는 중'; };
-const getFiles = () => bufsP ||= (async () => {
-  const total = FILES.reduce((a, f) => a + f[1], 0); let got = 0;
-  return await Promise.all(FILES.map(async ([u]) => {
-    const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status);
-    const rd = r.body.getReader(), parts = []; let n = 0;
-    for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); n += value.length; got += value.length; progress(min(1, got / total)); }
-    const b = new Uint8Array(n); let o = 0; for (const p of parts) { b.set(p, o); o += p.length; }
-    if (!u.endsWith('.json')) return b; const t = atob(JSON.parse(new TextDecoder().decode(b)).base64), m = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) m[i] = t.charCodeAt(i); return m;
-  }));
-})().catch(e => { bufsP = null; throw e; });
+async function getFile(k, tell = () => {}) {
+  if (self.DecompressionStream) try {
+    const r = await fetch(`lib/${k}.gz.wasm`); if (!r.ok) throw Error(r.status);
+    const rd = r.body.getReader(), parts = []; for (;;) { const {done, value} = await rd.read(); if (done) break; parts.push(value); tell(value.length); }
+    return new Uint8Array(await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  } catch (e) { console.warn(k, e); }
+  const u = 'lib/' + FILES[k][0], r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status); if (!u.endsWith('.json')) return new Uint8Array(await r.arrayBuffer());
+  const t = atob((await r.json()).base64), m = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) m[i] = t.charCodeAt(i); return m;
+}
+const getFiles = () => bufsP ||= (async () => { const total = BASE.reduce((a, k) => a + FILES[k][1], 0); let got = 0; return Promise.all(BASE.map(k => getFile(k, n => progress(min(1, (got += n) / total))))); })().catch(e => { bufsP = null; throw e; });
 // 준비하는 동안은 화면이 잠깐씩 굳는다. 단계마다 쉬어서 대기 화면이 계속 움직이게 한다
 const loadModels = () => models ||= (async () => {
-  const bufs = await getFiles();
-  const fs = {wasmLoaderPath: new URL('lib/vision_wasm_internal.js', document.baseURI).href, wasmBinaryPath: new URL('lib/vision_wasm_internal.wasm', document.baseURI).href};
-  const make = async (C, b, o) => { for (const delegate of ['GPU', 'CPU']) try { return await C.createFromOptions(fs, {baseOptions: {modelAssetBuffer: b.slice(), delegate}, runningMode: 'VIDEO', ...o}); } catch (e) { if (delegate === 'CPU') throw e; } };
-  const step = (n, t) => { $('bar').firstElementChild.style.transform = `translateX(${(.85 + n * .05 - 1) * 100}%)`; $('ws').textContent = t; return nap(60); }, [c, x] = mk(256, 256); x.fillRect(0, 0, 256, 256);
-  await step(0, '얼굴 찾는 법 익히는 중'); face = await make(FaceLandmarker, bufs[2], {numFaces: 2}); await nap(); face.detectForVideo(c, 1);
-  await step(1, '손바닥 알아보는 중'); hand = await make(HandLandmarker, bufs[1], {numHands: 2}); await nap(); hand.detectForVideo(c, 1);
-  await step(2, '소품 꺼내는 중'); seg = await make(ImageSegmenter, bufs[3], {outputConfidenceMasks: true, outputCategoryMask: false}); await nap(); seg.segmentForVideo(c, 1).close?.(); bufsP = null; await step(3, '다 됐어요');
+  const [eng, fb, sb] = await getFiles(), at = f => new URL('lib/' + f, document.baseURI).href;
+  // 이미 받은 엔진을 다시 받지 않게 메모리 주소로 넘긴다
+  let bin = URL.createObjectURL(new Blob([eng], {type: 'application/wasm'})); try { if (!(await fetch(bin)).ok) throw 0; } catch (e) { bin = at('vision_wasm_internal.wasm'); }
+  fs = {wasmLoaderPath: at('vision_wasm_internal.js'), wasmBinaryPath: bin};
+  make = async (C, b, o) => { for (const delegate of ['GPU', 'CPU']) try { return await C.createFromOptions(fs, {baseOptions: {modelAssetBuffer: b.slice(), delegate}, runningMode: 'VIDEO', ...o}); } catch (e) { if (delegate === 'CPU') throw e; } };
+  const step = (n, t) => { $('bar').firstElementChild.style.transform = `translateX(${(.85 + n * .07 - 1) * 100}%)`; $('ws').textContent = t; return nap(30); }, [c, x] = mk(256, 256); x.fillRect(0, 0, 256, 256);
+  await step(0, '얼굴 찾는 법 익히는 중'); face = await make(FaceLandmarker, fb, {numFaces: 2}); await nap(20); face.detectForVideo(c, 1);
+  await step(1, '소품 꺼내는 중'); seg = await make(ImageSegmenter, sb, {outputConfidenceMasks: true, outputCategoryMask: false}); await nap(20); seg.segmentForVideo(c, 1).close?.(); bufsP = null; await step(2, '다 됐어요');
 })().catch(e => { models = null; throw e; });
+// 손 인식은 무거워서, 손을 쓰는 효과를 골랐을 때만 준비한다. 파일은 시작한 뒤 조용히 받아 둔다
+const useHands = () => { const e = !gridOn && S[cur]?.e; return !!e && !!(e.palm || e.rain || (e.save && mode === 'video')); };
+const preHand = () => handFile ||= getFile('hand').catch(e => { handFile = null; throw e; });
+const loadHand = () => handP ||= (async () => { const b = await preHand(); await nap(60); const h = await make(HandLandmarker, b, {numHands: 2}), [c, x] = mk(256, 256); x.fillRect(0, 0, 256, 256); await nap(20); h.detectForVideo(c, 1); hand = h; handFile = null; })().catch(e => { console.warn(e); setTimeout(() => { handP = null; }, 4000); });
 let waitStep = '', slowT;
 function waiting(step, title, sub) { waitStep = step; clearTimeout(slowT); const w = $('wait'); if (!step) { w.classList.add('bye'); setTimeout(() => { if (!waitStep) w.hidden = true; }, 380); return; } w.hidden = false; w.classList.remove('bye'); $('wt').textContent = title; $('ws').textContent = sub; $('bar').hidden = step !== 'load'; if (step === 'load') { progress(pct); slowT = setTimeout(() => { $('wt').textContent = '조금만 더 기다려 주세요'; }, 14000); } }
 
@@ -91,7 +95,7 @@ function waiting(step, title, sub) { waitStep = step; clearTimeout(slowT); const
 const cv = $('cv'), cx = cv.getContext('2d');
 function mk(w, h, o) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', o)]; }
 let live = false, W = 810, H = 1080, B, key, src, isPhoto = false, stream, run = 0, busy = false, S = [], cur = 0, gridOn = true, mode = 'one';
-const A = {beauty: .45, size: 1, x: 0, y: 0, zoom: 1};
+const A = {grain: .5, beauty: .45, size: 1, x: 0, y: 0, zoom: 1};
 const [base, bx] = mk(W, H), [person, px] = mk(W, H), [det, dx] = mk(480, 360), [sc, sx] = mk(256, 256), [mc, mx] = mk(256, 256), [bp, bpx] = mk(270, 360, {willReadFrequently: true});
 const [mc2, ms] = mk(144, 144); // 윤곽 계단을 부드럽게
 const MASK = new Float32Array(65536), mimg = mx.createImageData(256, 256); mimg.data.fill(255);
@@ -126,7 +130,8 @@ function track(t) {
     if (o && hypot(o.x - f.x, o.y - f.y) < f.w * 1.4) { const dt = max(.012, (t - o.seen) / 1000); f.vx = (f.x - o.x) / dt; f.vy = (f.y - o.y) / dt; for (const k in f) o[k] = k === 'seen' ? t : typeof f[k] === 'object' ? f[k] : o[k] + (f[k] - o[k]) * .6; nx.push(o); } else nx.push(f);
   }
   faces = nx.concat(faces.filter(o => !nx.includes(o) && t - o.seen < 350));
-  if (tick % 2) readHands(hand.detectForVideo(det, t).landmarks, t); else {
+  const wh = useHands(); if (wh && !hand) loadHand(); if (!wh && hands.length) hands = [];
+  if (tick % 2) { if (wh && hand) readHands(hand.detectForVideo(det, t).landmarks, t); } else {
     sx.drawImage(base, 0, 0, 256, 256); const r = seg.segmentForVideo(sc, t), m = r.confidenceMasks[0].getAsFloat32Array(), k = hasMask ? .6 : 1, d = mimg.data;
     for (let i = 0; i < 65536; i++) { const v = MASK[i] += (m[i] - MASK[i]) * k, q = clamp((v - .3) / .42, 0, 1); d[i * 4 + 3] = q * q * (3 - 2 * q) * 255; }
     mx.putImageData(mimg, 0, 0); hasMask = true; r.close?.();
@@ -415,7 +420,7 @@ function draw(c, q, t, small) {
     if (small && !on.length && !e.hat) sprite(c, B.item, floor(t / 1100) % 5, W * .5, H * .68, min(W, H) * .5, sin(t / 300) * .06);
   }
   for (const s of q.fx) { c.globalAlpha = clamp(s.t * 2, 0, 1); c.fillStyle = s.c; c.beginPath(); c.arc(s.x, s.y, s.r, 0, 7); c.fill(); } c.globalAlpha = 1;
-  if (!small && !e.save) mark(c, e);
+  if (!small) grain(c, t); if (!small && !e.save) mark(c, e);
 }
 // 흰 배경에 예능 자막처럼 딱 세 번
 function wall(c, word, q, t) {
@@ -539,9 +544,23 @@ function drawBlue(c, t) {
 }
 const behind = e => e.pile || e.crown || e.orbit || e.say || e.night || e.master || e.pink || e.redo || e.arms || e.tape;
 let tc = [], turn = 0;
+// 노트북 웹캠 느낌: 살짝 낮은 화질, 뜬 검정, 옅은 색. 자글자글한 노이즈는 소품까지 다 그린 뒤 마지막에 덮는다
+const [lo, lox] = mk(10, 10), [vg, vgx] = mk(64, 64), NOISE = [0, 1, 2, 3].map(() => { const [c, x] = mk(256, 256), im = x.createImageData(256, 256), d = im.data, n = () => (random() + random() + random() - 1.5) * 62; for (let i = 0; i < d.length; i += 4) { const l = 128 + n(); d[i] = l + n() * .4; d[i + 1] = l + n() * .25; d[i + 2] = l + n() * .55; d[i + 3] = 255; } x.putImageData(im, 0, 0); return c; });
+{ const g = vgx.createRadialGradient(32, 32, 16, 32, 32, 46); g.addColorStop(0, 'rgba(18,20,26,0)'); g.addColorStop(1, 'rgba(18,20,26,.22)'); vgx.fillStyle = g; vgx.fillRect(0, 0, 64, 64); }
+function webcam() {
+  const g = A.grain * 2; if (!g) return; const w = round(W * .4), h = round(H * .4); if (lo.width !== w || lo.height !== h) { lo.width = w; lo.height = h; } lox.drawImage(base, 0, 0, w, h);
+  bx.save(); bx.imageSmoothingQuality = 'high'; bx.globalAlpha = min(.8, .5 * g); bx.drawImage(lo, 0, 0, W, H);
+  bx.globalCompositeOperation = 'saturation'; bx.globalAlpha = min(.5, .09 * g); bx.fillStyle = '#808080'; bx.fillRect(0, 0, W, H);
+  bx.globalCompositeOperation = 'soft-light'; bx.globalAlpha = .3 * g; bx.fillStyle = '#f3e9e6'; bx.fillRect(0, 0, W, H);
+  bx.globalCompositeOperation = 'source-over'; bx.globalAlpha = .06 * g; bx.fillStyle = '#c3cbd2'; bx.fillRect(0, 0, W, H); bx.globalAlpha = min(1, .7 * g); bx.drawImage(vg, 0, 0, W, H); bx.restore();
+}
+function grain(c, t) {
+  const g = A.grain * 2; if (!g) return; const f = floor(t / 70), z = W / 810 * 1.7, n = NOISE[f % 4]; c.save(); c.imageSmoothingEnabled = true; const p = c.createPattern(n, 'repeat'); c.translate(-((f * 97) % 256) * z, -((f * 61) % 256) * z); c.scale(z, z); c.fillStyle = p;
+  c.globalCompositeOperation = 'overlay'; c.globalAlpha = min(1, .23 * g); c.fillRect(0, 0, W / z + 256, H / z + 256); c.globalCompositeOperation = 'source-over'; c.globalAlpha = .028 * g; c.fillRect(0, 0, W / z + 256, H / z + 256); c.restore();
+}
 function loop(id) {
   if (id !== run) return; requestAnimationFrame(() => loop(id)); const t = performance.now(); if (t - last < 15) return; last = t; if (!grab()) return;
-  if (live) { tick++; try { track(t); } catch (e) { if (tick < 5) console.warn(e); } beautify(); }
+  if (live) { tick++; try { track(t); } catch (e) { if (tick < 5) console.warn(e); } beautify(); webcam(); }
   const go = (q, c, small) => { const dt = min(small ? .12 : .05, (t - (q.last || t - 16)) / 1000); q.last = t; step(q, dt, t, small); if (q.e.blue) blueprint(); draw(c, q, t, small); };
   const raw = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(base, 0, 0, c.canvas.width, c.canvas.height); };
   if (gridOn) { if (live) { const L = [0, 1, 2].slice(0, S.length).map(() => turn++ % S.length); if (hasMask && L.some(i => behind(S[i].e))) cutPerson(); for (const i of L) go(S[i], tc[i], true); } else tc.forEach(raw); }
@@ -556,9 +575,9 @@ let wantCam = false;
 function open(k) {
   key = k; B = BOOTHS[k]; stop(); lucky = null; cur = 0; busy = false; 
   $('bname').textContent = "Yura's Photo Booth : " + B.name; $('gt').textContent = B.gate; $('help').hidden = $('count').hidden = true; waitStep = ''; $('wait').hidden = true; $('shot').disabled = $('flip').disabled = true;
-  $('tiles').innerHTML = B.fx.map((e, i) => `<div class="tile"><canvas></canvas><span class="pill">${e.name}</span><button data-i="${i}" aria-label="${e.name}"></button>${e.help ? `<button class="q" data-q="${i}" aria-label="${e.name} 설명">?</button>` : ''}</div>`).join(''); $('tiles').dataset.n = B.fx.length <= 4 ? 4 : B.fx.length <= 6 ? 6 : 9; tc = [...document.querySelectorAll('.tile canvas')].map(c => c.getContext('2d'));
+  $('tiles').innerHTML = B.fx.map((e, i) => `<div class="tile"><canvas></canvas><span class="pill">${e.name}</span><button data-i="${i}" aria-label="${e.name}"></button>${e.help ? `<button class="q" data-q="${i}" aria-label="${e.name} 설명">?</button>` : ''}</div>`).join(''); $('tiles').dataset.n = B.fx.length <= 4 ? 4 : B.fx.length <= 6 ? 6 : B.fx.length === 7 ? 7 : 9; tc = [...document.querySelectorAll('.tile canvas')].map(c => c.getContext('2d'));
   size(innerHeight > innerWidth); reset(); tuneReset(); toGrid(true); $('gate').hidden = false; gateMsg(flag() === k ? '카메라가 허용됐어요. 한 번만 더 눌러 주세요' : '카메라를 켜면 바로 시작돼요'); flag('');
-  tray(); show('booth'); getFiles().catch(() => {}); if (wantCam) { wantCam = false; $('cam').onclick(); }
+  tray(); show('booth'); getFiles().catch(() => {}); imgReady(k).catch(() => {}); if (wantCam) { wantCam = false; $('cam').onclick(); }
 }
 function toGrid(g) { gridOn = g; $('tiles').hidden = !g; $('stage').hidden = g; $('flip').setAttribute('aria-pressed', g); $('help').hidden = true; [...$('tiles').children].forEach((x, i) => x.toggleAttribute('data-on', i === cur)); const e = B.fx[cur]; $('again').hidden = g || !e.pink; wallBtn(); $('hint').hidden = g || !e.help; $('hint').textContent = e.help || ''; clearTimeout(toGrid.t); toGrid.t = setTimeout(() => { $('hint').hidden = true; }, 4500); }
 function choose(i) { cur = i; S[i] = fresh(B.fx[i]); toGrid(false); }
@@ -582,7 +601,7 @@ async function begin(getSrc, photo) {
   if ($('booth').hidden || key !== k0) { stop(); return; }
   flag(''); if (photo) { stream?.getTracks().forEach(t => t.stop()); stream = null; } src = s; isPhoto = !!photo; size((s.videoHeight || s.height) > (s.videoWidth || s.width)); reset(); gateMsg(''); $('gate').hidden = true; const id = ++run; live = false; loop(id);
   if (!seg) waiting('load', '곧 시작해요', '효과를 준비하는 중'); await nap(80);
-  try { document.fonts.load(`900 40px "Pretendard Variable"`, '안전 CONGRATULATIONS Z').catch(() => {}); document.fonts.load('400 40px "Nanum Pen Script"', NOTE.flat().join('')).catch(() => {}); await Promise.all([loadModels(), imgReady]); if (id !== run) return; live = true; waiting(''); $('shot').disabled = $('flip').disabled = false; }
+  try { document.fonts.load(`900 40px "Pretendard Variable"`, '안전 CONGRATULATIONS Z').catch(() => {}); await Promise.all([loadModels(), imgReady(key)]); if (id !== run) return; live = true; waiting(''); if (B.fx.some(e => e.palm || e.rain || e.save)) setTimeout(() => { if (!hand) preHand().catch(() => {}); }, 2500); $('shot').disabled = $('flip').disabled = false; }
   catch (e) { console.warn(e); if (id === run) { stop(); waitStep = ''; $('wait').hidden = true; $('gate').hidden = false; gateMsg(`효과를 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요 (${String(e.message || e).slice(0, 60)})`); } }
 }
 $('cam').onclick = () => begin(async () => {
@@ -600,7 +619,7 @@ function route() { const k = location.hash.slice(1); if (BOOTHS[k]) open(k); els
 addEventListener('hashchange', route);
 
 // ---------- 조절
-const AD = {beauty: ['a-beauty', v => v / 100, v => v], size: ['a-size', v => v / 100, v => v + '%'], y: ['a-y', v => v / 100, v => v], x: ['a-x', v => v / 100, v => v], zoom: ['a-zoom', v => v / 100, v => (v / 100).toFixed(1) + '배']};
+const AD = {grain: ['a-grain', v => v / 100, v => v], beauty: ['a-beauty', v => v / 100, v => v], size: ['a-size', v => v / 100, v => v + '%'], y: ['a-y', v => v / 100, v => v], x: ['a-x', v => v / 100, v => v], zoom: ['a-zoom', v => v / 100, v => (v / 100).toFixed(1) + '배']};
 function tuneSync() { for (const k in AD) { const [i, f, s] = AD[k], v = +$(i).value; A[k] = f(v); $(i).nextElementSibling.textContent = s(v); } }
 function tuneReset() { for (const k in AD) $(AD[k][0]).value = $(AD[k][0]).defaultValue; tuneSync(); }
 $('adj').oninput = tuneSync; $('a-reset').onclick = tuneReset; $('tune').onclick = () => { const h = $('adj').hidden = !$('adj').hidden; $('tune').setAttribute('aria-pressed', !h); };
@@ -679,3 +698,5 @@ $('save').onclick = async () => {
   } catch (e) { if (e.name !== 'AbortError') $('msg').textContent = now.video ? '저장하지 못했어요. 다시 눌러 주세요' : '저장하지 못했어요. 사진을 길게 눌러 저장하세요'; }
 };
 route();
+// 첫 화면을 보는 동안 미리 받아 둔다 (데이터 절약 모드면 건너뛴다)
+if (!navigator.connection?.saveData) setTimeout(() => getFiles().catch(() => {}), 600);
