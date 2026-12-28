@@ -3,7 +3,7 @@
 <title>Yura's Photo Booth</title>
 <meta name="claude:search" content="카메라로 찍는 웹 포토부스 모음. 카드에서 부스를 고르면 아홉 가지 효과가 내 얼굴 위에 실시간으로 보인다. 복돈과 복주머니가 달라붙는 새해 부스, 안전모와 도면의 건축과 부스가 있다. 한 장, 네 컷, 영상으로 찍어 저장한다. AR 필터, 네컷사진, photo booth.">
 <meta name="theme-color" content="#f6f6f7"><link rel="icon" href="img/icon.png"><link rel="apple-touch-icon" href="img/icon.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{--bg:#f5f5f7;--ink:#1d1d1f;--sub:#6a6a70;--line:rgba(0,0,0,.13);--blue:#0071e3;--red:#ff3b30;--bar:linear-gradient(#fbfbfc,#ededf0);--btn:linear-gradient(#fff,#f4f4f6);color-scheme:light}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
@@ -21,14 +21,15 @@ button:active,.btn:active{filter:brightness(.93)}button:focus-visible,.btn:focus
 </style></head><body>
 
 <style>
-#grid{flex:1;width:100%;max-width:960px;margin:0 auto;padding:14px 12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-content:start}
+#grid{flex:1;align-content:center!important;width:100%;max-width:960px;margin:0 auto;padding:14px 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
 .card{position:relative;aspect-ratio:2/3.1;border-radius:14px;overflow:hidden;background:#e6e6ea;padding:0;border:0;box-shadow:0 0 0 1px rgba(0,0,0,.07),0 3px 10px rgba(0,0,0,.09);display:block;min-height:0;transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
 .card:active{transform:scale(.96)}.card img{width:100%;height:100%;object-fit:cover;display:block}
 .card span{position:absolute;left:6px;right:6px;bottom:9px;margin:auto;width:fit-content;max-width:calc(100% - 12px);padding:5px 11px;border-radius:99px;font-size:14px;line-height:1.25;white-space:normal;text-align:center}
 .card b{position:absolute;top:8px;right:8px;padding:3px 8px;border-radius:99px;background:var(--blue);color:#fff;font-size:13px;font-weight:700;line-height:1.25}
-.soon{display:grid;place-content:center;justify-items:center;gap:6px;color:#77777e;font-weight:600;font-size:14px;box-shadow:none}.soon svg{width:30px;height:30px}.none{background:#ececef;box-shadow:none}
+.soon img{animation:doze 4s ease-in-out infinite;transform:scale(1.08);object-position:26% 50%}@keyframes doze{50%{transform:scale(1.15)}}
+.motto{align-self:center;padding:0 4px;font:400 clamp(24px,7.75vw,38px)/1.04 Arial,Helvetica,"Liberation Sans",sans-serif;letter-spacing:-.035em;color:#111;word-break:normal}.motto span{display:block;white-space:nowrap;text-align:justify;text-align-last:justify}
 .foot{border-top:1px solid var(--line);background:var(--bar);padding:13px 16px 17px;text-align:center}.foot strong{display:block;font-weight:600}.foot small{font-size:14px;color:var(--sub)}
-@media(min-width:760px){#grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding:24px}.card span{font-size:15px}.card:nth-child(n+9):not([data-go]){display:none}}
+@media(min-width:760px){#grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;padding:24px;max-width:1240px}.motto{align-self:end;padding:0 0 4px 12px;font-size:clamp(24px,3.3vw,42px)}.card span{font-size:16px}}
 </style>
 <main id="home" class="page">
 <header class="head"><span></span><h1>Yura's Photo Booth</h1><a class="ic" href="https://www.instagram.com/nnewuura" target="_blank" rel="noopener" aria-label="인스타그램"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.8"/><circle cx="12" cy="12" r="4"/><circle cx="16.9" cy="7.1" r="1.1" fill="currentColor" stroke="none"/></svg></a></header>
@@ -51,6 +52,7 @@ button:active,.btn:active{filter:brightness(.93)}button:focus-visible,.btn:focus
 #stage{position:relative;width:min(calc(100cqw - 16px),calc((100cqh - 16px)*var(--ar,.75)));aspect-ratio:var(--ar,.75);border-radius:10px;overflow:hidden;background:#111;box-shadow:0 0 0 .5px rgba(0,0,0,.3),0 6px 22px rgba(0,0,0,.16);animation:zoom .28s cubic-bezier(.2,.9,.3,1)}@keyframes zoom{from{transform:scale(.55);opacity:.3}}
 #cv{width:100%;height:100%;display:block}
 #hint,#timer{position:absolute;left:10px;right:10px;top:12px;margin:auto;width:fit-content;max-width:calc(100% - 20px);padding:7px 15px;border-radius:17px;font-size:15px;font-weight:500;text-align:center;line-height:1.4}#timer{font-weight:600;font-variant-numeric:tabular-nums}#timer::before{content:"";display:inline-block;width:9px;height:9px;border-radius:9px;background:var(--red);margin-right:7px}
+#again{position:absolute;right:10px;top:10px;border:0;box-shadow:none;border-radius:99px;font-size:14px;padding:8px 16px}
 #help{position:absolute;inset:auto 14px 14px;margin:auto;max-width:400px;padding:12px 18px;border-radius:18px;text-align:center;z-index:3;font-weight:500}
 #gate{position:absolute;inset:0;z-index:4;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}#gate>svg{width:58px;height:58px;color:#a4a4ab}
 #gate h3{font-size:22px;font-weight:700;line-height:1.3}#gm{color:var(--sub);max-width:25em}#gate .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:4px}.btn{display:inline-flex;align-items:center;position:relative}
@@ -74,7 +76,7 @@ button:active,.btn:active{filter:brightness(.93)}button:focus-visible,.btn:focus
 <section id="booth" class="page" hidden>
 <div class="head"><button class="ic" data-home aria-label="부스 목록으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.5 12l7.5 7.5"/></svg></button><h2 id="bname"></h2><label class="ic" aria-label="사진으로 해보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="3.4"/><circle cx="8.4" cy="9.6" r="1.5" fill="currentColor" stroke="none"/><path d="m3.6 17 4.7-4.4a1.4 1.4 0 0 1 1.9 0l2.6 2.5 2.7-2.9a1.4 1.4 0 0 1 2 0l3 3.1"/></svg><input class="file" type="file" accept="image/*"></label></div>
 <div id="view"><div id="tiles"></div>
-<div id="stage" hidden><canvas id="cv" role="img" aria-label="포토부스 화면"></canvas><p id="hint" class="pill" hidden></p><p id="timer" class="pill" hidden></p></div>
+<div id="stage" hidden><canvas id="cv" role="img" aria-label="포토부스 화면"></canvas><p id="hint" class="pill" hidden></p><p id="timer" class="pill" hidden></p><button id="again" class="pill" hidden>새 덩어리</button></div>
 <p id="help" class="pill" role="status" hidden></p>
 <div id="gate"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8.7 5.2 7.6 6.9H5.4A2.9 2.9 0 0 0 2.5 9.8v6.9a2.9 2.9 0 0 0 2.9 2.9h13.2a2.9 2.9 0 0 0 2.9-2.9V9.8a2.9 2.9 0 0 0-2.9-2.9h-2.2l-1.1-1.7a1.7 1.7 0 0 0-1.4-.8h-3.8a1.7 1.7 0 0 0-1.4.8zM12 9a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 1.7a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6z"/></svg><h3 id="gt"></h3><p id="gm" role="status"></p><div class="row"><button class="pri" id="cam">카메라 켜기</button><label class="btn">사진으로 해보기<input class="file" type="file" accept="image/*"></label></div></div>
 <div id="wait" role="status" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="46" y="8" width="8" height="24" rx="4" opacity="0.15" transform="rotate(0 50 50)"/><rect x="46" y="8" width="8" height="24" rx="4" opacity="0.23" transform="rotate(30 50 50)"/><rect x="46" y="8" width="8" height="24" rx="4" opacity="0.30" transform="rotate(60 50 50)"/><rect x="46" y="8" width="8" height="24" rx="4" opacity="0.38" transform="rotate(90 50 50)"/><rect x="46" y="8" width="8" height="24" rx="4" opacity="0.46" transform="rotate(120 50 50)"/><rect x="46" y="8" width="8" height="24" rx="4" opacity="0.54" transform="rotate(150 50 50)"/><rect x="46" y="8" width="8" height="24" rx="4" opacity="0.61" transform="rotate(180 50 50)"/><rect x="46" y="8" width="8" height="24" rx="4" opacity="0.69" transform="rotate(210 50 50)"/><rect x="46" y="8" width="8" height="24" rx="4" opacity="0.77" transform="rotate(240 50 50)"/><rect x="46" y="8" width="8" height="24" rx="4" opacity="0.85" transform="rotate(270 50 50)"/><rect x="46" y="8" width="8" height="24" rx="4" opacity="0.92" transform="rotate(300 50 50)"/><rect x="46" y="8" width="8" height="24" rx="4" opacity="1.00" transform="rotate(330 50 50)"/></svg><strong id="wt"></strong><p id="ws"></p><div id="bar"><i></i></div></div>
