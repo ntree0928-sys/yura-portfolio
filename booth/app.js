@@ -18,7 +18,7 @@ const BOOTHS = {
     fx: [
       {name: '복 뿌리는 요정', fairy: 1, help: '요정들이 네잎클로버를 솔솔 뿌려줘요. 입을 크게 벌리면 와르르 쏟아져요'},
       {name: '2026 → 2027', six: 1, help: '두 손바닥을 위로 펴고 번갈아 들어 보세요. 6이랑 7이 손에 올라타요'},
-      {name: 'my year', year: 1, help: '올해는 진짜예요. 네 컷으로 찍으면 한 줄씩 지워져요'},
+      {name: 'my year', year: 1, help: '올해는 진짜예요'},
       {name: 'me', me: 1, help: '두 손을 모으고 소원을 빌어 보세요'},
       {name: '복 달라붙기', rain: MONEY, magnet: .9, rate: 20, help: '가만히 있으면 복이 달라붙고, 고개를 세게 흔들면 우수수 떨어져요'},
       {name: '양털 모자', hat: 'lamb'},
@@ -90,7 +90,7 @@ const loadModels = () => models ||= (async () => {
 // 손 인식은 무거워서, 손을 쓰는 효과를 골랐을 때만 준비한다. 파일은 시작한 뒤 조용히 받아 둔다
 const useHands = () => { const e = !gridOn && S[cur]?.e; return !!e && !!(e.palm || e.rain || e.six || (e.save && mode === 'video')); };
 const preHand = () => handFile ||= getFile('hand').catch(e => { handFile = null; throw e; });
-const loadHand = () => handP ||= (async () => { const b = await preHand(); await nap(60); const h = await make(HandLandmarker, b, {numHands: 2}), [c, x] = mk(256, 256); x.fillRect(0, 0, 256, 256); await nap(20); h.detectForVideo(c, 1); hand = h; handFile = null; })().catch(e => { console.warn(e); setTimeout(() => { handP = null; }, 4000); });
+const loadHand = () => handP ||= (async () => { const b = await preHand(); await nap(60); const h = await make(HandLandmarker, b, {numHands: 2, minHandDetectionConfidence: .35, minHandPresenceConfidence: .35, minTrackingConfidence: .35}), [c, x] = mk(256, 256); x.fillRect(0, 0, 256, 256); await nap(20); h.detectForVideo(c, 1); hand = h; handFile = null; })().catch(e => { console.warn(e); setTimeout(() => { handP = null; }, 4000); });
 let waitStep = '', slowT;
 function waiting(step, title, sub) { waitStep = step; clearTimeout(slowT); const w = $('wait'); if (!step) { w.classList.add('bye'); setTimeout(() => { if (!waitStep) w.hidden = true; }, 380); return; } w.hidden = false; w.classList.remove('bye'); $('wt').textContent = title; $('ws').textContent = sub; $('bar').hidden = step !== 'load'; if (step === 'load') { progress(pct); slowT = setTimeout(() => { $('wt').textContent = '조금만 더 기다려 주세요'; }, 14000); } }
 
@@ -118,8 +118,7 @@ function fit(l) {
   const a = l[127], b = l[356], dx = (b.x - a.x) * W, dy = (b.y - a.y) * H, r = Math.atan2(dy, dx), x = (a.x + b.x) / 2 * W, y = (a.y + b.y) / 2 * H, down = i => (l[i].y * H - y) * cos(r) - (l[i].x * W - x) * sin(r);
   return {hw: hypot(dx, dy, (b.z - a.z) * W), hx: x, hy: y, hr: r, lid: min(...[159, 158, 160, 386, 385, 387].map(down)), brow: (down(105) + down(334)) / 2};
 }
-function track(t) {
-  dx.drawImage(base, 0, 0, det.width, det.height);
+function trackFace(t) {
   const fr = face.detectForVideo(det, t).faceLandmarks.map(l => {
     const p = i => [l[i].x * W, l[i].y * H], a = p(234), b = p(454), top = p(10), chin = p(152), nose = p(1);
     const w = hypot(b[0] - a[0], b[1] - a[1]), h = hypot(chin[0] - top[0], chin[1] - top[1]);
@@ -133,8 +132,13 @@ function track(t) {
     if (o && hypot(o.x - f.x, o.y - f.y) < f.w * 1.4) { const dt = max(.012, (t - o.seen) / 1000); f.vx = (f.x - o.x) / dt; f.vy = (f.y - o.y) / dt; for (const k in f) o[k] = k === 'seen' ? t : typeof f[k] === 'object' ? f[k] : o[k] + (f[k] - o[k]) * .6; nx.push(o); } else nx.push(f);
   }
   faces = nx.concat(faces.filter(o => !nx.includes(o) && t - o.seen < 350));
+}
+function track(t) {
+  // 숫자를 손에 올리는 효과는 손을 매번 보고, 얼굴과 배경은 번갈아 본다
+  dx.drawImage(base, 0, 0, det.width, det.height); const quick = !gridOn && S[cur]?.e.six && hand, turn3 = tick % 3; if (!quick || !turn3 || !faces.length) trackFace(t);
   const wh = useHands(); if (wh && !hand) loadHand(); if (!wh && hands.length) hands = [];
-  if (tick % 2) { if (wh && hand) readHands(hand.detectForVideo(det, t).landmarks, t); } else {
+  if (quick) readHands(hand.detectForVideo(det, t).landmarks, t);
+  if (quick ? turn3 !== 1 && hasMask : tick % 2) { if (!quick && wh && hand) readHands(hand.detectForVideo(det, t).landmarks, t); } else {
     sx.drawImage(base, 0, 0, 256, 256); const r = seg.segmentForVideo(sc, t), m = r.confidenceMasks[0].getAsFloat32Array(), k = hasMask ? .6 : 1, d = mimg.data;
     for (let i = 0; i < 65536; i++) { const v = MASK[i] += (m[i] - MASK[i]) * k, q = clamp((v - .3) / .42, 0, 1); d[i * 4 + 3] = q * q * (3 - 2 * q) * 255; }
     mx.putImageData(mimg, 0, 0); hasMask = true; r.close?.();
@@ -148,7 +152,7 @@ function readHands(ls, t) {
     const open = [[8, 6], [12, 10], [16, 14], [20, 18]].filter(([a, b]) => d(a, 0) > d(b, 0) * 1.12).length >= 3, up = clamp((p(0)[1] - p(9)[1]) / s2, 0, 1);
     let o = hands.find(o => !nx.includes(o) && hypot(o.x - x, o.y - y) < s2 * 2.2);
     if (o) { const dt = max(.02, (t - o.seen) / 1000); o.vx = (x - o.x) / dt; o.vy = (y - o.y) / dt; o.x += (x - o.x) * .6; o.y += (y - o.y) * .6; o.s += (s2 - o.s) * .4; o.up += (up - o.up) * .3; } else o = {x, y, s: s2, up, vx: 0, vy: 0, o: 0, c: 0, item: -1, born: 0};
-    const dt = o.seen ? min(.2, (t - o.seen) / 1000) : 0; if (open) { o.o += dt; o.c = 0; } else { o.c += dt; o.o = 0; } o.seen = t; o.l = Array.from({length: 21}, (_, i) => p(i)); { const ex = ([a, b]) => d(a, 0) > d(b, 0) * 1.12, [i1, m1, r1, l1] = [[8, 6], [12, 10], [16, 14], [20, 18]].map(ex); o.g = i1 && !m1 && !r1 ? 'wire' : i1 && m1 && (r1 || l1) ? 'sand' : ''; } nx.push(o);
+    const dt = o.seen ? min(.2, (t - o.seen) / 1000) : 0; if (open) { o.o += dt; o.c = 0; } else { o.c += dt; o.o = 0; } o.seen = t; o.mx = x; o.top = min(...pc.map(q => q[1])); o.l = Array.from({length: 21}, (_, i) => p(i)); { const ex = ([a, b]) => d(a, 0) > d(b, 0) * 1.12, [i1, m1, r1, l1] = [[8, 6], [12, 10], [16, 14], [20, 18]].map(ex); o.g = i1 && !m1 && !r1 ? 'wire' : i1 && m1 && (r1 || l1) ? 'sand' : ''; } nx.push(o);
     if (open && o.o > .3 && o.item < 0) { let i; do i = floor(random() * 5); while (B.items[i] === lucky); o.item = i; o.born = t; lucky = B.items[i]; }
     if (o.c > .22) o.item = -1;
   }
@@ -322,13 +326,9 @@ function saveDraw(c, q, t, small) {
   if (v.ph === 'off') { const k = min(1, d / .14), y = H / 2 * (1 - k) + 2, w = d < .16 ? W : W * max(0, 1 - (d - .16) / .18), x = (W - w) / 2; c.fillStyle = '#000'; c.fillRect(0, 0, W, H / 2 - (H / 2 - y) * 1 >= 0 ? H / 2 - (H / 2) * (1 - k) - 2 : 0); c.fillRect(0, H / 2 + (H / 2) * (1 - k) + 2, W, H); if (k >= 1) { c.fillRect(0, 0, W, H); if (w > 1) box(c, x, H / 2 - 3, w, 6, 3, '#fff'); } }
 }
 // ---------- 2027 will be my year: 지난 해는 줄 긋고, 올해만 남긴다
-function yearDraw(c, q, t, small) {
-  const m = min(W, H * .8), z = m * .078, lh = z * 1.2, x = W / 2, y0 = H * (small ? .66 : .945) - lh * 4, T = small ? 9 : q.cutN != null ? 9 : mode === 'video' ? q.t % 9 : q.t; c.save(); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineCap = 'butt';
-  for (let i = 0; i < 5; i++) {
-    const a = q.cutN != null ? (i <= q.cutN + 1 ? 9 : 0) : T - i * .42, last = i === 4, on = clamp(a / .22, 0, 1); if (on <= 0) continue; const s = `${2023 + i} will be my year`, k = 1 + (last ? .14 : .05) * (1 - on), y = y0 + lh * i;
-    c.save(); c.globalAlpha = on; c.translate(x, y - z * .3); c.scale(k, k); c.font = `700 ${z}px ${DF}`; c.shadowColor = 'rgba(60,10,45,.4)'; c.shadowBlur = small ? 0 : z * .16; c.fillStyle = '#ffd9f4'; c.fillText(s, 0, z * .3);
-    const cut = last ? 0 : clamp((a - .2) / .2, 0, 1), done = q.cutN != null ? i <= q.cutN : true; if (cut > 0 && done) { const w = c.measureText(s).width + z * .3; c.fillRect(-w / 2, -z * .035, w * cut, z * .085); } c.restore();
-  } c.restore();
+function yearDraw(c, small) {
+  const m = min(W, H), z = m * (small ? .07 : .045), lh = z * 1.24, x = small ? W * .94 : W * .965, y0 = H * (small ? .62 : .935) - lh * 4; c.save(); c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.font = `700 ${z}px ${DF}`; c.fillStyle = '#ffd9f4'; c.shadowColor = 'rgba(60,10,45,.4)'; c.shadowBlur = small ? 0 : z * .2;
+  for (let i = 0; i < 5; i++) { const s = `${2023 + i} will be my year`, y = y0 + lh * i; c.fillText(s, x, y); if (i < 4) c.fillRect(x - c.measureText(s).width - z * .14, y - z * .33, c.measureText(s).width + z * .28, z * .085); } c.restore();
 }
 // ---------- me: 올해 나에게 올 것들. [글자, 가로, 세로, 크기, 색]
 const WISH = [['fashion', -.29, .15, .058, '#24324f'], ['blessings', .3, .2, .06, '#bdaaf5'], ['clear skin', -.31, .36, .054, '#ffffff'], ['clothes', -.32, .55, .058, '#f7a9a0'], ['peace', .33, .47, .056, '#f9aaa6'], ['luck', -.33, .82, .068, '#f3ea8c'], ['happiness', .28, .8, .056, '#93dce2']];
@@ -340,22 +340,33 @@ function meDraw(c, q, t, small) {
   if (T > .1) put('me', f.x + sin(t / 1500) * m * .006, min(f.y + f.h * 1.22, H * (small ? .72 : .84)), m * .12, '#f5b6f2', T - .1); c.restore();
 }
 // ---------- 2026 → 2027: 해가 뜨고, 6 과 7 이 두 손에서 번갈아 오르내린다
-const DIGIT = Object.fromEntries(Object.entries({0: ['.####.', '######', '##..##', '##..##', '##..##', '##..##', '##..##', '######', '.####.'], 2: ['.####.', '######', '##..##', '....##', '...###', '.####.', '###...', '######', '######'], 6: ['.####.', '######', '##....', '#####.', '######', '##..##', '##..##', '######', '.####.'], 7: ['######', '######', '....##', '...###', '...##.', '..###.', '..##..', '..##..', '..##..']})
-  .map(([k, rows]) => { const p = 26, [c, x] = mk(6 * p + 40, 9 * p + 40); const put = (dx, dy, col) => { x.fillStyle = col; rows.forEach((s, j) => [...s].forEach((v, i) => { if (v === '#') x.fillRect(14 + i * p + dx, 12 + j * p + dy, p + .6, p + .6); })); }; for (let n = 9; n > 0; n--) put(n, n, '#c08a5e'); put(0, 0, '#fbe3c6'); x.globalCompositeOperation = 'source-atop'; const g = x.createLinearGradient(0, 0, 0, c.height); g.addColorStop(0, 'rgba(255,255,255,.4)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(255,140,60,.18)'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); return [k, c]; }));
 const sunRise = (q, small) => small ? 1 : 1 - Math.pow(1 - clamp(q.t / 3.2, 0, 1), 3);
 function sunBack(c, q, t, small) {
-  const m = min(W, H), k = sunRise(q, small), x = W / 2 - min(W * .3, m * .5), y = H * (.5 - .26 * k), R = m * .1, z = 1 + .015 * sin(t / 700), glow = (r, st, op = 'source-over') => { const g = c.createRadialGradient(x, y, 0, x, y, r); for (const [p, s] of st) g.addColorStop(p, s); c.globalCompositeOperation = op; c.fillStyle = g; c.fillRect(0, 0, W, H); };
-  c.save(); glow(m * .85, [[0, 'rgba(255,130,40,.5)'], [.4, 'rgba(255,110,50,.2)'], [1, 'rgba(255,110,60,0)']]); glow(m * .62 * z, [[0, 'rgba(255,214,120,.95)'], [.22, 'rgba(255,170,60,.6)'], [.55, 'rgba(255,130,40,.18)'], [1, 'rgba(255,120,40,0)']], 'screen');
-  glow(R * 1.5 * z, [[0, '#fffbe6'], [.52, '#fff0b0'], [.66, '#ffd766'], [.74, 'rgba(255,190,70,.55)'], [1, 'rgba(255,160,50,0)']]); c.restore();
+  // 또렷한 공 대신 번지는 파스텔 빛
+  const m = min(W, H), k = sunRise(q, small), x = W / 2 - min(W * .3, m * .5), y = H * (.5 - .26 * k), z = 1 + .03 * sin(t / 1400), glow = (r, st, op = 'source-over') => { const g = c.createRadialGradient(x, y, 0, x, y, r); for (const [p, s] of st) g.addColorStop(p, s); c.globalCompositeOperation = op; c.fillStyle = g; c.fillRect(0, 0, W, H); };
+  c.save(); glow(m * 1.05, [[0, 'rgba(255,176,196,.5)'], [.4, 'rgba(246,178,226,.26)'], [.75, 'rgba(196,178,245,.12)'], [1, 'rgba(196,178,245,0)']]);
+  glow(m * .3 * z, [[0, 'rgba(255,250,240,1)'], [.3, 'rgba(255,236,208,.98)'], [.52, 'rgba(255,205,178,.82)'], [.74, 'rgba(255,170,190,.42)'], [1, 'rgba(250,170,215,0)']]); glow(m * .5 * z, [[0, 'rgba(255,225,205,.45)'], [1, 'rgba(255,190,215,0)']], 'screen'); c.restore();
 }
 function sixDraw(c, q, t, small) {
-  const m = min(W, H), s = m * .165, w = s * .78, h = s * 1.18, by = H * (small ? .6 : .75), bob = Math.tanh(sin(t / 1000 * PI / .95) * 2.6), x0 = W / 2 - min(W * .425, m * .62), step1 = w * .84;
+  const m = min(W, H), h = m * .15, fz = h / .72, w = fz * .62, by = H * (small ? .6 : .75), bob = Math.tanh(sin(t / 1000 * PI / .95) * 2.6), x0 = W / 2 - min(W * .425, m * .62), step1 = w * 1.0;
   // 해에서 오는 따뜻한 빛을 사람에게도 살짝
-  c.save(); c.globalCompositeOperation = 'soft-light'; const g = c.createLinearGradient(0, 0, W, H * .5); g.addColorStop(0, 'rgba(255,160,70,.3)'); g.addColorStop(1, 'rgba(255,140,90,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
-  const hs = hands.filter(o => o.l).slice(0, 2).sort((a, b) => a.x - b.x), L = hs.length === 2 ? hs[0] : hs[0]?.x < W / 2 ? hs[0] : null, R = hs.length === 2 ? hs[1] : hs[0] && !L ? hs[0] : null, P = q.six ||= [{x: x0 + step1 * 3.05, y: by}, {x: W / 2 + min(W * .33, m * .5), y: by}];
-  [[L, x0 + step1 * 3.05, -1], [R, W / 2 + min(W * .33, m * .5), 1]].forEach(([o, hx, sg], i) => { const tx = o ? o.x : hx, ty = o ? o.y - o.s * .75 - h * .5 : by + sg * bob * H * .05, k = small ? 1 : o ? .45 : .3; P[i].x += (clamp(tx, w * .5, W - w * .5) - P[i].x) * k; P[i].y += (clamp(ty, h * .5, H - h * .5) - P[i].y) * k; });
-  const put = (d, x, y, r = 0) => { c.save(); c.translate(x, y); c.rotate(r); shade(c, small ? 0 : 12, 6); c.drawImage(DIGIT[d], -w / 2, -h / 2, w, h); c.restore(); shade(c, 0, 0); };
-  [2, 0, 2].forEach((d, i) => put(d, x0 + step1 * i + w * .1, by)); put(6, P[0].x, P[0].y, (P[0].y - P[1].y) / H * .25); put(7, P[1].x, P[1].y, (P[0].y - P[1].y) / H * .25);
+  c.save(); c.globalCompositeOperation = 'soft-light'; const g = c.createLinearGradient(0, 0, W, H * .5); g.addColorStop(0, 'rgba(255,170,190,.28)'); g.addColorStop(1, 'rgba(200,180,245,.06)'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
+  const P = q.six ||= [0, 1].map(i => ({x: i ? W / 2 + min(W * .33, m * .5) : x0 + step1 * 3.05, y: by, vx: 0, vy: 0, seen: -1e9, m: null})), home = [x0 + step1 * 3.05, W / 2 + min(W * .33, m * .5)], dt = clamp((t - (q.sixT || t - 16)) / 1000, .001, .1); q.sixT = t;
+  const ease = k => 1 - Math.pow(1 - k, dt * 60), lim = y => clamp(y, h * .52, H - h * .52);
+  // 방금 본 손만 쓰고, 한 손이 두 번 잡히면 하나로 친다
+  let hs = small ? [] : hands.filter(o => o.l && t - o.seen < 1).sort((a, b) => a.mx - b.mx); if (hs.length > 1 && hypot(hs[0].mx - hs[1].mx, hs[0].y - hs[1].y) < hs[0].s * .9) hs = hs.slice(0, 1);
+  const got = [null, null], cx0 = faces.length ? faces[0].x : W / 2; if (hs.length > 1) { got[0] = hs[0]; got[1] = hs[hs.length - 1]; }
+  else if (hs.length) { const o = hs[0], near = P.map(p => t - p.seen < 700 ? abs(p.m[0] - o.mx) : 1e9), i = near[0] < 1e9 && near[1] < 1e9 ? +(near[1] < near[0]) : +(o.mx > cx0); got[i] = o; }
+  got.forEach((o, i) => { if (!o) return; const p = P[i], g = max(.012, (t - p.seen) / 1000), n = [o.mx, o.top - h * .44]; if (p.m && g < .25) { p.vx += ((n[0] - p.m[0]) / g - p.vx) * .5; p.vy += ((n[1] - p.m[1]) / g - p.vy) * .5; } else p.vx = p.vy = 0; p.fresh = g > .4; p.m = n; p.seen = t; q.mid = q.mid == null ? n[1] : q.mid + (n[1] - q.mid) * .04; });
+  P.forEach((p, i) => {
+    const age = t - p.seen, o = P[1 - i]; let tx, ty, k;
+    if (age < 110) { tx = p.m[0] + p.vx * (age / 1000 + .02); ty = p.m[1] + p.vy * (age / 1000 + .02); k = p.fresh ? .4 : .82; } // 손을 바로 따라간다
+    else if (p.m && (age < 1500 || (age < 4000 && t - o.seen < 300))) { tx = p.m[0]; ty = t - o.seen < 300 ? 2 * q.mid - o.m[1] : H; k = .2; } // 화면 밖으로 나간 손은 반대 손과 엇갈려 움직인다고 본다
+    else { tx = home[i]; ty = by + (i ? 1 : -1) * bob * H * .05; k = small ? 1 : .16; }
+    p.x += (clamp(tx, w * .5, W - w * .5) - p.x) * ease(k); p.y += (lim(ty) - p.y) * ease(k);
+  });
+  const put = (d, x, y, col, r = 0) => { c.save(); c.translate(x, y); c.rotate(r); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `700 ${fz}px ${DF}`; c.shadowColor = 'rgba(70,20,60,.32)'; c.shadowBlur = small ? 0 : fz * .13; c.fillStyle = col; c.fillText(d, 0, h / 2); c.restore(); };
+  const lean = (P[0].y - P[1].y) / H * .3; ['2', '0', '2'].forEach((d, i) => put(d, x0 + step1 * i + w * .1, by, '#fff4fb')); put('6', P[0].x, P[0].y, '#cdbcff', lean); put('7', P[1].x, P[1].y, '#ffb9e4', lean);
 }
 // ---------- 복 뿌리는 요정
 // [시트 칸, 가로, 세로, 크기, 별이 나오는 곳(칸 가운데 기준)]
@@ -486,7 +497,7 @@ function draw(c, q, t, small) {
   if (e.tape) divaFront(c, t, small);
   if (e.pink) pinkDraw(c, q, t, small); if (e.save) saveDraw(c, q, t, small);
   if (e.me) meDraw(c, q, t, small);
-  if (e.year) yearDraw(c, q, t, small);
+  if (e.year) yearDraw(c, small);
   if (e.six) sixDraw(c, q, t, small);
   if (e.fairy) fairyDraw(c, q, t, small);
   if (e.palm) {
@@ -718,9 +729,9 @@ $('shot').onclick = async () => {
   const four = mode === 'four', q = S[cur], story = q.e.save, say = s => { $('hint').hidden = false; $('hint').textContent = s; };
   for (let i = 0; i < (four ? 4 : 1); i++) {
     if (story) { const n = four ? i : 2; q.parts = []; q.v = {ph: 'cut', cut: n, t0: 0}; say(`${four ? `${i + 1} / 4 · ` : ''}${CUTS[n][0]}`); await wait(1100); }
-    if (four && q.e.year) q.cutN = i; const s = await snap(id); if (!s) { q.cutN = null; if (story) q.v = null; $('hint').hidden = true; busy = false; return; } got.push(s); if (four && !story) say(`${i + 1} / 4`); await wait(450);
+    const s = await snap(id); if (!s) { if (story) q.v = null; $('hint').hidden = true; busy = false; return; } got.push(s); if (four && !story) say(`${i + 1} / 4`); await wait(450);
   }
-  if (story) q.v = null; q.cutN = null;
+  if (story) q.v = null;
   $('hint').hidden = true; busy = false; $('shot').disabled = false;
   if (got.length === 1) add({blob: await jpg(got[0].c), th: thumb(got[0].c), name: 'photo.jpg'}); else { const it = {shots: got, booth: key, lucky, name: 'fourcut.jpg', th: thumb(got[0].c), tag: 'four'}; await strip(it); add(it); peek(it); }
 };
