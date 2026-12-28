@@ -449,18 +449,12 @@ function merryFront(c, q, t, small) {
   merrySpin(q, t, small); const m = min(W, H), done = hasMask; c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,248,252,.2)'; c.fillRect(0, 0, W, H); c.restore();
   if (!done) { merryRing(c, q, false); for (const o of q.sheep) if (o.z < 0) merryLamb(c, o, small); }
   merryRing(c, q, true); for (const o of q.sheep) if (o.z >= 0) merryLamb(c, o, small);
-  // 멈추면 오른쪽 위에 올해의 복
-  if (q.word && q.show > .02) {
-    const k = q.show, L = small ? [q.word] : q.word.split(' '); let z = m * (small ? .15 : q.word === '777' ? .22 : .135); c.save(); c.textAlign = 'right'; c.textBaseline = 'alphabetic'; c.font = `200 ${z}px ${TF}`; const wide = max(...L.map(s => c.measureText(s).width)), lim = W * (small ? .85 : W < H ? .36 : .4); if (wide > lim) z *= lim / wide; c.font = `200 ${z}px ${TF}`;
-    const x = W * .95, y = H * (small ? .24 : .1) + z * .6 + (1 - k) * m * .02; c.globalAlpha = k; L.forEach((s, i) => { const Y = y + i * z * 1.04; c.shadowColor = 'rgba(30,60,70,.55)'; c.shadowBlur = small ? 0 : z * .16; c.fillStyle = '#fff'; c.fillText(s, x, Y); }); c.restore();
+  // 멈춘 양의 머리 위로 올해의 복이 작게 떠오른다
+  const o = q.sheep.find(p => p.near); if (q.word && o && q.show > .02) {
+    const k = q.show, z = m * (small ? .1 : .058); c.save(); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `300 ${z}px ${TF}`; const hw = c.measureText(q.word).width / 2; c.globalAlpha = k; c.shadowColor = 'rgba(30,30,45,.6)'; c.shadowBlur = small ? 0 : z * .3; c.fillStyle = '#fff'; c.fillText(q.word, clamp(o.x, hw + m * .03, W - hw - m * .03), o.y - o.s * 1.27 + (1 - k) * m * .03 + sin(t / 900) * m * .004); c.restore();
   }
 }
 // ---------- 2026 → 2027: 해가 뜨고, 6 과 7 이 두 손에서 번갈아 오르내린다
-const sunRise = (q, small) => small ? 1 : 1 - Math.pow(1 - clamp(q.t / 3.2, 0, 1), 3);
-function sunBack(c, q, t, small) {
-  // 플래시를 터뜨린 밤 사진처럼, 뒤를 차분히 눌러 반짝임이 또렷하게 보인다
-  const k = sunRise(q, small), g = c.createRadialGradient(W / 2, H * .5, 0, W / 2, H * .5, hypot(W, H) * .58); g.addColorStop(0, `rgba(44,40,54,${.3 * k})`); g.addColorStop(1, `rgba(30,27,40,${.62 * k})`); c.fillStyle = g; c.fillRect(0, 0, W, H);
-}
 // 분수의 물방울이 플래시에 반짝이는 순간. 빛은 사진에서 그대로 따 왔다
 const spark = (c, i, x, y, s) => { if (IMG.spark) c.drawImage(IMG.spark, i * 128, 0, 128, 128, x - s / 2, y - s / 2, s, s); };
 const DUST = (() => { const [c, x] = mk(24, 24), g = x.createRadialGradient(12, 12, 0, 12, 12, 11); g.addColorStop(0, '#fff'); g.addColorStop(.3, 'rgba(255,250,252,.9)'); g.addColorStop(1, 'rgba(255,240,248,0)'); x.fillStyle = g; x.fillRect(0, 0, 24, 24); return c; })();
@@ -616,9 +610,9 @@ function draw(c, q, t, small) {
   const e = q.e, k = c.canvas.width / W, sh = !small, ox = A.x * W * .5, oy = -A.y * H * .5; c.setTransform(k, 0, 0, k, 0, 0); c.imageSmoothingQuality = small ? 'low' : 'medium';
   if (e.blue) return drawBlue(c, t); c.drawImage(base, 0, 0);
   const orb = e.orbit && faces.length ? faces.flatMap(f => [0, 1, 2, 3, 4].map(i => { const a = t / 900 + i * PI * .4, z = sin(a); return {i, z, x: f.x + ox + cos(a) * f.w * 1.3, y: f.ty - f.h * .16 + oy + z * f.h * .15, s: f.w * e.orbitK * A.size * (1 + z * .22)}; })).sort((a, b) => a.z - b.z) : [];
-  if (hasMask && (e.pile || e.crown || e.say || e.night || e.arms || e.master || e.tape || e.six || e.angel || e.merry || orb.length)) {
+  if (hasMask && (e.pile || e.crown || e.say || e.night || e.arms || e.master || e.tape || e.angel || e.merry || orb.length)) {
     if (e.merry) merryBack(c, q, t, small);
-    if (e.angel) angelBack(c, t, small); if (e.six) sunBack(c, q, t, small); if (e.tape) divaBack(c, t, small); if (e.night) nightBack(c, t); if (e.arms) armsDraw(c, q, t, small, false);
+    if (e.angel) angelBack(c, t, small); if (e.tape) divaBack(c, t, small); if (e.night) nightBack(c, t); if (e.arms) armsDraw(c, q, t, small, false);
     if (e.say) wall(c, e.say, q, t); if (e.master) WALL.length ? gallery(c, t, small) : hall(c, t);
     if (e.pile && q.pile) c.drawImage(q.pile[0], 0, 0, W, H);
     if (e.crown) for (const f of faces) for (const i of [-5, 5, -4, 4, -3, 3, -2, 2, -1, 1, 0]) { const a = i * .33 + f.roll + sin(t / 500 + i) * .03, R = f.w * 1.12; c.save(); c.translate(f.x + ox + sin(a) * R, f.y + oy - cos(a) * R * 1.05); c.rotate(a - PI / 2); shade(c, sh ? 8 : 0, 3); sprite(c, e.crown, i % 3 ? 0 : 4, 0, 0, f.w * 1.5 * A.size); c.restore(); }
@@ -631,9 +625,9 @@ function draw(c, q, t, small) {
     const h = HATS[e.hat];
     // 양 귀 머리띠: 그림 352 x 250, 띠 안쪽은 가운데 176, 위 38, 폭 146. 머리카락 꼭대기를 찾아 걸친다
     if (h.wrap) {
-      if (!f.hw) continue; const k = f.hw * 1.09 / 146 * A.size, up = crown(f); c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.hr); c.translate(clamp(f.yaw, -.7, .7) * -f.w * .1, -up);
+      if (!f.hw) continue; const k = f.hw * 1.03 / 146 * A.size, up = crown(f); c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.hr); c.translate(clamp(f.yaw, -.7, .7) * -f.w * .1, -up);
       c.transform(1 - abs(clamp(f.yaw, -.7, .7)) * .12, 0, 0, 1, 0, 0); if (sh) { c.shadowColor = 'rgba(30,20,20,.42)'; c.shadowBlur = f.w * .055; c.shadowOffsetY = f.w * .03; }
-      c.drawImage(IMG[e.hat], -176 * k, -33 * k, 352 * k, 250 * k); c.restore(); shade(c, 0, 0); continue; }
+      c.drawImage(IMG[e.hat], -176 * k, -25 * k, 352 * k, 250 * k); c.restore(); shade(c, 0, 0); continue; }
     if (h.photo) { if (!f.hw) continue; const s = f.hw * h.photo * A.size * 800 / 762, yw = clamp(f.yaw, -.7, .7); c.save(); c.translate(f.hx + ox, f.hy + oy); c.rotate(f.hr); c.translate(0, hatY(f)); c.save(); c.globalCompositeOperation = 'multiply'; c.translate(0, f.h * .025); c.scale(f.hw * .47, f.h * .09); { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(70,25,35,.62)'); g.addColorStop(.55, 'rgba(70,25,35,.28)'); g.addColorStop(1, 'rgba(70,25,35,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); } c.restore(); c.transform(1 - abs(yw) * .16, yw * .07, 0, 1, 0, 0); shade(c, sh ? 12 : 0, 7); c.drawImage(IMG[e.hat], -s / 2, -s * .6825, s, s); c.restore(); shade(c, 0, 0); continue; } const z = SHEETS[e.hat][1], unit = f.w * h.k * 1.12 * A.size, s = unit * h.ext * 2, [ax, ay] = cell(e.hat, clamp(4 + round(f.yaw / .2), 0, 8));
     c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.roll); c.drawImage(IMG[e.hat], ax, ay, z, z, -s / 2, -s / 2 - h.off * unit + f.h * (h.low || .02), s, s); c.restore();
   }
@@ -773,7 +767,7 @@ function drawBlue(c, t) {
   for (const f of faces) { const w = f.w * .56, y = f.ty - f.h * .42, x = f.x + f.w * .95; dim(f.x - w, y, f.x + w, y, '얼굴 폭 = 1모듈'); dim(x, f.ty, x, f.y + f.h / 2, '천장고 충분함', 1); c.setLineDash([16, 6, 3, 6]); c.lineWidth = 2; c.beginPath(); c.moveTo(f.x, y - u * 3); c.lineTo(f.x, H - m); c.stroke(); c.setLineDash([]); c.lineWidth = 3; }
   const w = H * .3, h = H * .085, x = W - m - w, y = H - m - h; c.fillStyle = 'rgba(24,70,178,.9)'; c.fillRect(x, y, w, h); c.strokeRect(x, y, w, h); c.fillStyle = '#fff'; c.textAlign = 'left'; c.font = `700 ${u * 1.15}px ${TF}`; c.fillText('인물 정면도  S=1:1', x + u * .6, y + h * .32); c.font = `500 ${u * .8}px ${TF}`; c.fillText("Yura's Photo Booth  최종_진짜최종", x + u * .6, y + h * .7);
 }
-const behind = e => e.pile || e.crown || e.orbit || e.say || e.night || e.master || e.pink || e.redo || e.arms || e.tape || e.six || e.angel || e.merry;
+const behind = e => e.pile || e.crown || e.orbit || e.say || e.night || e.master || e.pink || e.redo || e.arms || e.tape || e.angel || e.merry;
 let tc = [], turn = 0;
 // 노트북 웹캠 느낌: 살짝 낮은 화질, 뜬 검정, 옅은 색. 자글자글한 노이즈는 소품까지 다 그린 뒤 마지막에 덮는다
 const [lo, lox] = mk(10, 10), [vg, vgx] = mk(64, 64), NOISE = [0, 1, 2, 3].map(() => { const [c, x] = mk(256, 256), im = x.createImageData(256, 256), d = im.data, n = () => (random() + random() + random() - 1.5) * 62; for (let i = 0; i < d.length; i += 4) { const l = 128 + n(); d[i] = l + n() * .4; d[i + 1] = l + n() * .25; d[i + 2] = l + n() * .55; d[i + 3] = 255; } x.putImageData(im, 0, 0); return c; });
