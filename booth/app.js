@@ -8,8 +8,8 @@ const $ = i => document.getElementById(i), {PI, min, max, abs, hypot, random, fl
 const rr = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)], clamp = (v, a, b) => max(a, min(b, v));
 
 // 소품 시트: [장 수, 한 장의 픽셀 크기]
-const SHEETS = {note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], diva: [9, 512], tape: [1, 768], clip: [1, 640], cap: [9, 512], sheet: [1, 1024], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
-const HATS = {sheep: {ext: 2.2, off: .25, k: .56}, helmet: {ext: 2.05, off: .45, k: .5}, diva: {ext: 2.05, off: .45, k: .52}, cap: {ext: 2.25, off: .35, k: .5}};
+const SHEETS = {note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], diva: [9, 512], shade: [9, 512], hoop: [1, 256], tape: [1, 768], clip: [1, 640], cap: [9, 512], sheet: [1, 1024], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
+const HATS = {sheep: {ext: 2.2, off: .25, k: .56}, helmet: {ext: 2.05, off: .45, k: .5}, diva: {ext: 2.0, off: .55, k: .505, low: .085}, cap: {ext: 2.25, off: .35, k: .5}};
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
@@ -33,7 +33,7 @@ const BOOTHS = {
     fx: [
       {name: '핑크 탈출', pink: 1, help: '손바닥으로 문지르면 깎이고, 검지만 펴면 열선이 돼요. 화면을 문질러도 돼요'},
       {name: 'Ctrl+S 눌렀어?', save: 1, help: '작업하다가 Ctrl+S가 뜨면 손으로 쳐서 저장하세요. 늦으면 다 날아가요'},
-      {name: '거장의 크리틱', master: 1, help: '거장이 매섭게 크리틱해요. 화면을 톡 누르면 거장이 바뀌어요'},
+      {name: '거장의 크리틱', master: 1, help: '거장이 매섭게 크리틱해요. 톡 누르면 바뀌고, 사진을 넣으면 뒤에 액자로 걸려요'},
       {name: '건축과 디바', hat: 'diva', tape: 1, help: '손을 들면 줄자가 생겨요. 두 손을 벌리면 내 매력을 재 줘요'},
       {name: '다시 그려오세요', hat: 'cap', redo: 1, help: '졸업식까지 따라온 빨간 펜이에요. 도면 윗부분을 손으로 잡아 보세요'},
       {name: '손이 모자라', arms: 1, help: '입에 펜을 물고 팔 네 개가 더 생겨요. 입을 벌리면 더 빨라져요'},
@@ -200,14 +200,25 @@ function pinkDraw(c, q, t, small) {
 }
 // ---------- Ctrl+S 눌렀어? work(복붙) → warn(저장하라고 뜸) → ok 또는 hang(응답 없음) → off(화면 꺼짐) → dead(다 날아감)
 const LOST = ['저장 안 한 8시간', '계단 상세도 전부', '방금 고친 입면', '어제의 나', '레이어 정리한 것'];
+// 핫걸 건축과: 립글로스, 후프 귀걸이, 선글라스, 파파라치 플래시
+function glamDraw(c, q, t, small) {
+  for (const f of faces) {
+    const lip = f.geo[1], o = f.geo[0], cx0 = lip.reduce((s, p) => s + p[0], 0) / lip.length, low = lip[15]; c.save(); c.globalCompositeOperation = 'soft-light'; c.globalAlpha = .75; c.fillStyle = '#e0185f'; c.beginPath(); lip.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](...p)); c.closePath(); c.fill(); c.restore();
+    c.save(); c.translate(cx0, low[1] - f.h * .022); c.rotate(f.roll); c.scale(f.w * .075, f.h * .011); const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); c.restore();
+    for (const [n, s] of [[27, -1], [11, 1]]) { if (f.yaw * s > .38) continue; const p = o[n], z = f.w * .36, sw = clamp(-f.vx / f.w * .06, -.5, .5) + sin(t / 420 + s) * .035; c.save(); c.translate(p[0] + s * f.w * .035, p[1] - f.h * .06); c.rotate(sw); shade(c, small ? 0 : 6, 3); sprite(c, 'hoop', 0, 0, z * .37, z); c.restore(); }
+    const e = f.eyes.flatMap(e => [e.up[0], e.up[8]]), ex = e.reduce((s, p) => s + p[0], 0) / 4, ey = e.reduce((s, p) => s + p[1], 0) / 4, s = f.w * 1.27, [ax, ay, z] = cell('shade', clamp(4 + round(f.yaw / .2), 0, 8)); c.save(); c.translate(ex, ey + f.h * .015); c.rotate(f.roll); shade(c, small ? 0 : 10, 5); c.drawImage(IMG.shade, ax, ay, z, z, -s / 2, -s / 2, s, s); c.restore(); shade(c, 0, 0);
+  }
+  c.save(); c.globalCompositeOperation = 'soft-light'; const v = c.createRadialGradient(W / 2, H * .42, H * .15, W / 2, H * .5, H * .75); v.addColorStop(0, 'rgba(255,205,222,.38)'); v.addColorStop(1, 'rgba(60,8,38,.5)'); c.fillStyle = v; c.fillRect(0, 0, W, H); c.restore();
+  // 플래시: 얇은 십자 빛이 큐빅과 선글라스에서 번쩍
+  const f = main(); c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const k = (t / 1700 + i * .27) % 1; if (k > .3) continue; const n = floor(t / 1700 + i * .27) * 4 + i, h1 = (n * .618) % 1, h2 = (n * .414 + .2) % 1, a = sin(k / .3 * PI), x = f.x + (h1 - .5) * f.w * 1.1, y = i < 3 ? f.ty - f.h * (.02 + h2 * .4) : f.y - f.h * .15, R = f.w * (.16 + .2 * h2) * a; const g = c.createRadialGradient(x, y, 0, x, y, R * .5); g.addColorStop(0, `rgba(255,240,248,${.85 * a})`); g.addColorStop(1, 'rgba(255,190,220,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, R * .5, 0, 7); c.fill(); c.fillStyle = `rgba(255,255,255,${a})`; for (const [w, l] of [[R, R * .018], [R * .018, R]]) { c.beginPath(); c.ellipse(x, y, w, l, 0, 0, 7); c.fill(); } } c.restore();
+}
 function divaDraw(c, q, t, small) {
   const p = H > W, z = p ? W * .43 : H * .46; shade(c, small ? 0 : 16, 6); sprite(c, 'clip', 0, W - z * .4, H - z * .4 + sin(t / 700) * H * .004, z, sin(t / 900) * .02); shade(c, 0, 0);
   const hs = hands.slice(0, 2).sort((a, b) => a.x - b.x), T = (h, k = 1) => { shade(c, small ? 0 : 14, 5); sprite(c, 'tape', 0, h.x + h.s * .28, h.y - h.s * .05, h.s * 2.5 * k, sin(t / 800) * .03); shade(c, 0, 0); };
   if (hs.length === 2) {
     const [a, b] = hs, dx = b.x - a.x, dy = b.y - a.y, L = hypot(dx, dy), w = clamp((a.s + b.s) * .15, 14, 50); c.save(); c.translate(a.x, a.y); c.rotate(Math.atan2(dy, dx)); shade(c, small ? 0 : 10, 5); c.fillStyle = '#ffd93b'; c.fillRect(0, -w / 2, L, w); shade(c, 0, 0); c.fillStyle = '#26262b'; const g = w * .28; for (let i = 0; i * g < L; i++) c.fillRect(i * g, -w / 2, max(1.5, w * .05), w * (i % 5 ? .28 : .5)); for (let i = 5; i * g < L - w; i += 5) txt(c, String(i), i * g + w * .3, w * .24, w * .36, i % 10 ? '#26262b' : '#d9261c', 'center', 800); c.fillStyle = '#c9ccd4'; c.fillRect(L - w * .12, -w * .7, w * .2, w * 1.4); c.restore();
-    T(a, .9); pill(c, floor(t / 2200) % 2 ? '매력: 측정 불가' : `폭 ${(L / main().w * 16 / 100).toFixed(2)}m · 허용 오차 0`, (a.x + b.x) / 2, max((a.y + b.y) / 2 + H * .055, main().y + main().h * .72), H * .027);
+    T(a, .9);
   } else if (hs.length) T(hs[0]); else T({x: W * .17, y: H * .82, s: min(W, H) * .15});
-  for (let i = 0; i < 7; i++) { const f = main(), v = (t / 1500 + i * .37) % 1, a = i * 2.4 + 1, s = sin(v * PI) * f.w * .09, x = f.x + cos(a) * f.w * (.95 + .2 * (i % 2)), y = f.y - f.h * .35 + sin(a) * f.h * .75; c.fillStyle = i % 2 ? '#fff' : '#ffd84d'; c.beginPath(); for (let k = 0; k < 8; k++) { const g = k * PI / 4, R = k % 2 ? s * .28 : s; c.lineTo(x + cos(g) * R, y + sin(g) * R); } c.fill(); }
 }
 const NOTE = [['다시 그려오세요', '교수님 안 돼요!! 저 졸업해요'], ['해치 빠졌다', '그건 그래픽이에요 교수님'], ['치수 다시', '이미 제출했어요…'], ['처음부터 다시', '저 이제 회사 가요']];
 function redoDraw(c, q, t, small) {
@@ -337,7 +348,7 @@ function draw(c, q, t, small) {
   const orb = e.orbit && faces.length ? faces.flatMap(f => [0, 1, 2, 3, 4].map(i => { const a = t / 900 + i * PI * .4, z = sin(a); return {i, z, x: f.x + ox + cos(a) * f.w * 1.3, y: f.ty - f.h * .16 + oy + z * f.h * .15, s: f.w * e.orbitK * A.size * (1 + z * .22)}; })).sort((a, b) => a.z - b.z) : [];
   if (hasMask && (e.pile || e.crown || e.say || e.night || e.arms || e.master || orb.length)) {
     if (e.night) nightBack(c, t); if (e.arms) armsDraw(c, q, t, small, false);
-    if (e.say) wall(c, e.say, q, t); if (e.master) hall(c, t);
+    if (e.say) wall(c, e.say, q, t); if (e.master) WALL.length ? gallery(c, t, small) : hall(c, t);
     if (e.pile && q.pile) c.drawImage(q.pile[0], 0, 0, W, H);
     if (e.crown) for (const f of faces) for (const i of [-5, 5, -4, 4, -3, 3, -2, 2, -1, 1, 0]) { const a = i * .33 + f.roll + sin(t / 500 + i) * .03, R = f.w * 1.12; c.save(); c.translate(f.x + ox + sin(a) * R, f.y + oy - cos(a) * R * 1.05); c.rotate(a - PI / 2); shade(c, sh ? 8 : 0, 3); sprite(c, e.crown, i % 3 ? 0 : 4, 0, 0, f.w * 1.5 * A.size); c.restore(); }
     for (const o of orb) if (o.z < 0) sprite(c, e.orbit, o.i, o.x, o.y, o.s);
@@ -347,13 +358,14 @@ function draw(c, q, t, small) {
   for (const p of q.parts) if (p.st) { const pop = p.a < .22 ? 1 + .28 * sin(p.a / .22 * PI) : 1; shade(c, sh && p.k !== 'foam' ? 7 : 0, 4); sprite(c, p.k, p.i, p.x, p.y, p.s * pop, p.r); } shade(c, 0, 0);
   if (e.hat && IMG[e.hat]) for (const f of faces) {
     const h = HATS[e.hat], z = SHEETS[e.hat][1], unit = f.w * h.k * 1.12 * A.size, s = unit * h.ext * 2, [ax, ay] = cell(e.hat, clamp(4 + round(f.yaw / .2), 0, 8));
-    c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.roll); c.drawImage(IMG[e.hat], ax, ay, z, z, -s / 2, -s / 2 - h.off * unit + f.h * .02, s, s); c.restore();
+    c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.roll); c.drawImage(IMG[e.hat], ax, ay, z, z, -s / 2, -s / 2 - h.off * unit + f.h * (h.low || .02), s, s); c.restore();
   }
   c.restore(); if (e.master && hasMask) podium(c, q, t, small);
   for (const p of q.parts) if (!p.st) sprite(c, p.k, p.i, p.x, p.y, p.s, p.r);
   for (const o of orb) if (o.z >= 0) { shade(c, sh ? 10 : 0, 5); sprite(c, e.orbit, o.i, o.x, o.y, o.s); } shade(c, 0, 0);
   if (e.arms) armsDraw(c, q, t, small, true);
   if (e.redo) redoDraw(c, q, t, small);
+  if (e.tape) glamDraw(c, q, t, small);
   if (e.tape) divaDraw(c, q, t, small);
   if (e.pink) pinkDraw(c, q, t, small); if (e.save) saveDraw(c, q, t, small);
   if (e.palm) {
@@ -389,6 +401,21 @@ const MASTERS = [
   ['땅과 나무 거장', [['이 땅이랑 무슨 상관이야?', '대지 다시'], ['건물이 땅에서 붕 떴네', '낮게'], ['지붕이 더 길게 나와야지', '처마 더'], ['저 나무는 왜 베었어?', '나무 살려']]],
   ['다이어그램 거장', [['그래서 한 줄로 뭔데?', '컨셉?'], ['그림 한 장으로 설명해 봐', '도식 없음'], ['재밌는데 왜 재미없게 그려?', '노잼'], ['옥상은 그냥 놀릴 거야?', '옥상 활용']]]
 ]; let who = 0;
+// 배경 액자. 고른 사진은 이 기기에만 남고 어디에도 올라가지 않는다
+let WALL = []; const wallKey = 'yura-wall';
+function toFrame(im) { const [c, x] = mk(300, 380), iw = im.naturalWidth, ih = im.naturalHeight, k = max(300 / iw, 380 / ih); x.drawImage(im, (300 - iw * k) / 2, (380 - ih * k) * .3, iw * k, ih * k); x.globalCompositeOperation = 'saturation'; x.fillStyle = '#808080'; x.fillRect(0, 0, 300, 380); return c; }
+async function loadWall(srcs) { const out = []; for (const s of srcs.slice(0, 6)) try { const im = new Image(); im.src = s; await im.decode(); out.push(toFrame(im)); } catch (e) { console.warn(e); } return out; }
+try { const s = JSON.parse(localStorage.getItem(wallKey) || '[]'); if (s.length) loadWall(s).then(w => { WALL = w; wallBtn(); }); } catch (e) {}
+function wallBtn() { const on = !gridOn && B?.fx[cur]?.master; $('pics').hidden = !on; $('nopics').hidden = !on || !WALL.length; $('pt2').textContent = WALL.length ? '사진 바꾸기' : '액자 사진 넣기'; }
+function gallery(c, t, small) {
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#26493f'); g.addColorStop(1, '#16302a'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.strokeStyle = 'rgba(255,255,255,.05)'; c.lineWidth = 2; for (let x = 0; x < W; x += W / 18) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+  const p = H > W, n = WALL.length, fw = p ? W * .25 : W * .145, fh = fw * 380 / 300, P = p ? [[.18, .27], [.82, .27], [.14, .55], [.86, .55], [.5, .245], [.5, .5]] : [[.5, .29], [.29, .32], [.71, .32], [.1, .38], [.9, .38], [.1, .75]];
+  for (let i = 0; i < n; i++) {
+    const [px0, py0] = P[i], x = px0 * W, y = py0 * H, b = fw * .085; c.save(); c.translate(x, y); c.rotate([-.02, .018, .015, -.016, .012, 0][i]);
+    const l = c.createRadialGradient(0, -fh * .35, 0, 0, 0, fh); l.addColorStop(0, 'rgba(255,235,185,.4)'); l.addColorStop(1, 'rgba(255,235,185,0)'); c.fillStyle = l; c.fillRect(-fh, -fh, fh * 2, fh * 2);
+    shade(c, small ? 0 : 16, 8); c.fillStyle = '#b8862f'; c.fillRect(-fw / 2 - b, -fh / 2 - b, fw + b * 2, fh + b * 2); shade(c, 0, 0); c.fillStyle = '#ecc873'; c.fillRect(-fw / 2 - b * .72, -fh / 2 - b * .72, fw + b * 1.44, fh + b * 1.44); c.fillStyle = '#8d6220'; c.fillRect(-fw / 2 - b * .22, -fh / 2 - b * .22, fw + b * .44, fh + b * .44); c.drawImage(WALL[i], -fw / 2, -fh / 2, fw, fh); c.restore();
+  }
+}
 function hall(c, t) {
   const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#8e1f2f'); g.addColorStop(1, '#5a101d'); c.fillStyle = g; c.fillRect(0, 0, W, H); const n = 14, w = W / n;
   for (let i = 0; i < n; i++) { const f = c.createLinearGradient(i * w, 0, (i + 1) * w, 0); f.addColorStop(0, 'rgba(30,0,8,.5)'); f.addColorStop(.45, 'rgba(255,120,120,.2)'); f.addColorStop(1, 'rgba(30,0,8,.42)'); c.fillStyle = f; c.fillRect(i * w, 0, w + 1, H); }
@@ -407,14 +434,14 @@ function critic(c, q, t, i, x, y, u, top) {
 }
 function podium(c, q, t, small) {
   const i = small ? floor(t / 3400) % 5 : who, f = main(), k = q.k, u = clamp(f.w * k * .53, W * .1, W * .2), s = u * 5, hop = q.who === i ? min(1, (t - q.at) / 420) : (q.who = i, q.at = t, 0), y = min(H * (1 - k) + f.y * k + u * .5, H - s * .3) + (1 - hop) ** 2 * H * .25 + sin(t / 600) * u * .025, x = W * (H > W ? .705 : .64);
-  shade(c, small ? 0 : 18, 6); sprite(c, 'master', i, x, y, s); shade(c, 0, 0); if (y + s / 2 < H) { const [ax, ay, z0] = cell('master', i); c.drawImage(IMG.master, ax, ay + z0 - 3, z0, 2, x - s / 2, y + s / 2 - 2, s, H - y - s / 2 + 3); } shade(c, small ? 0 : 18, 6); const p = H > W, z = p ? W * .37 : H * .42; { const g = q.tr = clamp((q.tr || 0) + (q.pass || small ? .09 : -.12), 0, 1), up = (1 - g) ** 2 * z * 1.1; if (g > 0) { sprite(c, 'trophy', 0, z * (p ? .38 : .52), H - z * .43 + up, z); sprite(c, 'trophy', 1, W - z * (p ? .33 : .5), H - z * .4 + up, z * .94); } } shade(c, 0, 0);
+  shade(c, small ? 0 : 18, 6); if (!WALL.length) sprite(c, 'master', i, x, y, s); shade(c, 0, 0); if (!WALL.length && y + s / 2 < H) { const [ax, ay, z0] = cell('master', i); c.drawImage(IMG.master, ax, ay + z0 - 3, z0, 2, x - s / 2, y + s / 2 - 2, s, H - y - s / 2 + 3); } shade(c, small ? 0 : 18, 6); const p = H > W, z = p ? W * .37 : H * .42; { const g = q.tr = clamp((q.tr || 0) + (q.pass || small ? .09 : -.12), 0, 1), up = (1 - g) ** 2 * z * 1.1; if (g > 0) { sprite(c, 'trophy', 0, z * (p ? .38 : .52), H - z * .43 + up, z); sprite(c, 'trophy', 1, W - z * (p ? .33 : .5), H - z * .4 + up, z * .94); } } shade(c, 0, 0);
   // 현수막
   const by = H * .045, bh = H * (p ? .085 : .115), sag = H * .018; shade(c, small ? 0 : 14, 5); c.fillStyle = '#fbf6e6'; c.beginPath(); c.moveTo(-9, by); c.quadraticCurveTo(W / 2, by + sag * 2, W + 9, by); c.lineTo(W + 9, by + bh); c.quadraticCurveTo(W / 2, by + bh + sag * 2, -9, by + bh); c.fill(); shade(c, 0, 0); c.strokeStyle = '#d9a83a'; c.lineWidth = H * .004;
   for (const v of [.12, .88]) { c.beginPath(); c.moveTo(-9, by + bh * v); c.quadraticCurveTo(W / 2, by + bh * v + sag * 2, W + 9, by + bh * v); c.stroke(); }
-  c.fillStyle = '#7a1626'; c.textAlign = 'center'; c.textBaseline = 'middle'; const str = q.pass || small && t % 7000 > 4500 ? 'CONGRATULATIONS' : 'FINAL CRITIQUE', fs = min(bh * .56, W * .082); c.font = `900 ${fs}px ${DF}`; const ws = [...str].map(l => c.measureText(l).width + fs * .06), tot = ws.reduce((a, b) => a + b); let cxp = W / 2 - tot / 2;
+  c.fillStyle = '#7a1626'; c.textAlign = 'center'; c.textBaseline = 'middle'; const str = q.pass || small && t % 7000 > 4500 ? WALL.length ? 'HALL OF FAME' : 'CONGRATULATIONS' : 'FINAL CRITIQUE', fs = min(bh * .56, W * .082); c.font = `900 ${fs}px ${DF}`; const ws = [...str].map(l => c.measureText(l).width + fs * .06), tot = ws.reduce((a, b) => a + b); let cxp = W / 2 - tot / 2;
   [...str].forEach((l, n) => { const px0 = cxp + ws[n] / 2, v = px0 / W; c.save(); c.translate(px0, by + bh / 2 + sag * 4 * v * (1 - v)); c.rotate((1 - 2 * v) * sag * 4 / W); c.fillText(l, 0, 0); c.restore(); cxp += ws[n]; });
-  const pass = floor((t - q.at - 420) / 3400) % 4 === 3; if (pass && !q.pass && !small) for (const s of [.2, .8]) burst(q, W * s, H * .55, W * .1); q.pass = pass;
-  if (hop >= 1 && pass) pill(c, '…그래도 통과', x, max(by + bh + sag * 2 + H * .035, y - u * 2.55), H * .031); else if (hop >= 1) critic(c, q, t, i, x, y, u, by + bh + sag * 2);
+  const wall = WALL.length > 0, pass = wall || floor((t - q.at - 420) / 3400) % 4 === 3; if (pass && !q.pass && !small) for (const s of [.2, .8]) burst(q, W * s, H * .55, W * .1); q.pass = pass;
+  if (wall) pill(c, '다음 액자 주인공: 나', W / 2, H * .87, H * .027); else if (hop >= 1 && pass) pill(c, '…그래도 통과', x, max(by + bh + sag * 2 + H * .035, y - u * 2.55), H * .031); else if (hop >= 1) critic(c, q, t, i, x, y, u, by + bh + sag * 2);
   if (q.pass && random() < .8) q.fx.push({x: rr(0, W), y: -10, vx: rr(-40, 40), vy: 0, r: rr(.004, .008) * H, c: pick(['#ffd35c', '#fff', '#ffb7c8', '#8fc4ff']), t: rr(1.1, 1.8), g: .3});
 }
 // 마감 직전 작업실. 유라 스케치: 왼쪽 상자 더미와 안전모 친구, 오른쪽 시계와 로딩만 도는 모니터
@@ -463,7 +490,7 @@ function sleepy(c, q, t, small) {
 const mark = (c, e = {}) => { c.font = `500 ${H * .017}px ${TF}`; if (e.redo || e.arms) return; const mid = e.master || e.night || e.tape; c.textAlign = mid ? 'center' : 'right'; c.textBaseline = 'alphabetic'; c.fillStyle = e.say ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.85)'; c.fillText("Yura's Photo Booth", mid ? W * .46 : W - H * .018, H - H * .018); };
 // 배경을 바꾼 효과에서 사람 자리를 옮긴다. 거장: 왼쪽으로 작게, 안전: 글자 자리만큼 아래로
 function pose(q, e) {
-  const f = main(), p = H > W, k = e.master ? (p ? .8 : .86) : 1, dx = e.master ? min(0, W * (p ? .31 : .35) - f.x * k) : 0, dy = e.master ? H * (1 - k) : clamp(H * (p ? .56 : .6) - f.y, 0, H * .2);
+  const f = main(), p = H > W, k = e.master ? (p ? .8 : .86) : 1, dx = e.master && WALL.length ? W * .5 - f.x * k : e.master ? min(0, W * (p ? .31 : .35) - f.x * k) : 0, dy = e.master ? H * (1 - k) : clamp(H * (p ? .56 : .6) - f.y, 0, H * .2);
   if (!q.k) Object.assign(q, {k, dx, dy}); q.k = k; q.dx += (dx - q.dx) * .12; q.dy += (dy - q.dy) * .12;
 }
 function drawBlue(c, t) {
@@ -496,12 +523,15 @@ function open(k) {
   size(innerHeight > innerWidth); reset(); tuneReset(); toGrid(true); $('gate').hidden = false; gateMsg(flag() === k ? '카메라가 허용됐어요. 한 번만 더 눌러 주세요' : '카메라를 켜면 바로 시작돼요'); flag('');
   tray(); show('booth'); getFiles().catch(() => {}); if (wantCam) { wantCam = false; $('cam').onclick(); }
 }
-function toGrid(g) { gridOn = g; $('tiles').hidden = !g; $('stage').hidden = g; $('flip').setAttribute('aria-pressed', g); $('help').hidden = true; [...$('tiles').children].forEach((x, i) => x.toggleAttribute('data-on', i === cur)); const e = B.fx[cur]; $('again').hidden = g || !e.pink; $('hint').hidden = g || !e.help; $('hint').textContent = e.help || ''; clearTimeout(toGrid.t); toGrid.t = setTimeout(() => { $('hint').hidden = true; }, 4500); }
+function toGrid(g) { gridOn = g; $('tiles').hidden = !g; $('stage').hidden = g; $('flip').setAttribute('aria-pressed', g); $('help').hidden = true; [...$('tiles').children].forEach((x, i) => x.toggleAttribute('data-on', i === cur)); const e = B.fx[cur]; $('again').hidden = g || !e.pink; wallBtn(); $('hint').hidden = g || !e.help; $('hint').textContent = e.help || ''; clearTimeout(toGrid.t); toGrid.t = setTimeout(() => { $('hint').hidden = true; }, 4500); }
 function choose(i) { cur = i; S[i] = fresh(B.fx[i]); toGrid(false); }
 $('tiles').onclick = e => { const d = e.target.dataset; if (d.q) { const s = B.fx[d.q].help, h = $('help'); h.hidden = !h.hidden && h.textContent === s; h.textContent = s; } else if (d.i && live) choose(+d.i); };
 { const at = e => { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H}; }; cv.style.touchAction = 'none'; cv.onpointerdown = e => { if (S[cur]?.e.pink || S[cur]?.e.save) { rub = at(e); cv.setPointerCapture(e.pointerId); } }; cv.onpointermove = e => { if (rub) Object.assign(rub, at(e)); }; cv.onpointerup = cv.onpointercancel = () => { rub = null; }; }
 $('again').onclick = e => { e.stopPropagation(); S[cur] = fresh(B.fx[cur]); };
-$('stage').onclick = () => { if (S[cur].e.master && live) { who = (who + 1) % MASTERS.length; $('hint').hidden = false; $('hint').textContent = MASTERS[who][0]; clearTimeout(toGrid.t); toGrid.t = setTimeout(() => { if (!busy) $('hint').hidden = true; }, 1300); } };
+for (const i of ['pics', 'nopics']) $(i).onclick = e => e.stopPropagation();
+$('picf').onchange = async e => { const fs = [...e.target.files].slice(0, 6); e.target.value = ''; if (!fs.length) return; const us = fs.map(f => URL.createObjectURL(f)); WALL = await loadWall(us); us.forEach(u => URL.revokeObjectURL(u)); try { localStorage.setItem(wallKey, JSON.stringify(WALL.map(c => c.toDataURL('image/jpeg', .85)))); } catch (e) {} S[cur] = fresh(B.fx[cur]); wallBtn(); };
+$('nopics').onclick = e => { e.stopPropagation(); WALL = []; try { localStorage.removeItem(wallKey); } catch (e) {} S[cur] = fresh(B.fx[cur]); wallBtn(); };
+$('stage').onclick = () => { if (S[cur].e.master && live && !WALL.length) { who = (who + 1) % MASTERS.length; $('hint').hidden = false; $('hint').textContent = MASTERS[who][0]; clearTimeout(toGrid.t); toGrid.t = setTimeout(() => { if (!busy) $('hint').hidden = true; }, 1300); } };
 $('help').onclick = () => { $('help').hidden = true; }; $('flip').onclick = () => { if (!busy && rec?.state !== 'recording') gridOn ? choose(cur) : toGrid(true); };
 function gateMsg(m, off) { $('gm').textContent = m; $('cam').disabled = !!off; }
 const WHY = {
