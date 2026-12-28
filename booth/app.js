@@ -828,7 +828,7 @@ function open(k) {
 }
 function toGrid(g) { gridOn = g; $('tiles').hidden = !g; $('stage').hidden = g; $('flip').setAttribute('aria-pressed', g); $('help').hidden = true; [...$('tiles').children].forEach((x, i) => x.toggleAttribute('data-on', i === cur)); const e = B.fx[cur]; $('again').hidden = g || !e.pink; wallBtn(); $('hint').hidden = g || !e.help; $('hint').textContent = e.help || ''; clearTimeout(toGrid.t); toGrid.t = setTimeout(() => { $('hint').hidden = true; }, 4500); }
 function choose(i) { cur = i; S[i] = fresh(B.fx[i]); toGrid(false); }
-$('tiles').onclick = e => { const d = e.target.dataset; if (d.q) { const s = B.fx[d.q].help, h = $('help'); h.hidden = !h.hidden && h.textContent === s; h.textContent = s; } else if (d.i && live) choose(+d.i); };
+$('tiles').onclick = e => { const d = e.target.dataset; if (d.q) { const s = B.fx[d.q].help, h = $('help'); h.hidden = !h.hidden && h.dataset.s === s; h.dataset.s = s; h.textContent = s; } else if (d.i && live) choose(+d.i); };
 { const at = e => { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H}; }; cv.style.touchAction = 'none'; cv.onpointerdown = e => { if (S[cur]?.e.pink || S[cur]?.e.save || S[cur]?.e.me || S[cur]?.e.candle || S[cur]?.e.merry) { rub = at(e); S[cur].poke = true; cv.setPointerCapture(e.pointerId); } }; cv.onpointermove = e => { if (rub) Object.assign(rub, at(e)); }; cv.onpointerup = cv.onpointercancel = () => { rub = null; }; }
 $('again').onclick = e => { e.stopPropagation(); S[cur] = fresh(B.fx[cur]); };
 for (const i of ['pics', 'nopics']) $(i).onclick = e => e.stopPropagation();
