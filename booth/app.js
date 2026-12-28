@@ -9,7 +9,7 @@ const rr = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.le
 
 // 소품 시트: [장 수, 한 장의 픽셀 크기]
 const SHEETS = {note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], ruler: [1, 640], cap: [9, 512], sheet: [1, 1024], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
-const HATS = {sheep: {ext: 2.2, off: .25, k: .56}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {photo: 1.52}, cap: {ext: 2.25, off: .35, k: .5}};
+const HATS = {sheep: {ext: 2.2, off: .25, k: .56}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {photo: 1.6}, cap: {ext: 2.25, off: .35, k: .5}};
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
@@ -206,14 +206,17 @@ function pinkDraw(c, q, t, small) {
 // ---------- Ctrl+S 눌렀어? work(복붙) → warn(저장하라고 뜸) → ok 또는 hang(응답 없음) → off(화면 꺼짐) → dead(다 날아감)
 const LOST = ['저장 안 한 8시간', '계단 상세도 전부', '방금 고친 입면', '어제의 나', '레이어 정리한 것'];
 // 조끼는 사람 윤곽 안에만 입히고, 원래 옷의 주름과 앞으로 내려온 머리카락을 살린다
-// 줄자와 망치는 사람 뒤 배경에, 정해진 자리: 줄자 왼쪽 위, 망치 오른쪽 가운데
+// 안전모 챙 앞 끝의 높이: 눈썹 위로 이마가 보이게
+const hatY = f => f.brow - f.h * .118;
+// 줄자와 망치, 그리고 모자 안쪽 옆면은 사람 뒤에
 function divaBack(c, t, small) {
-  const m = min(W, H), up = sin(t / 900) * m * .006; shade(c, small ? 0 : 14, 7);
-  sprite(c, 'tape', 0, W / 2 - min(W * .33, m * .5), H * .155 + up, m * .27, -.1 + sin(t / 1100) * .02);
-  sprite(c, 'hammer', 0, W / 2 + min(W * .36, m * .54), H * .42 - up, m * .43, -.72 + sin(t / 1000) * .02);
-  // 삼각자는 머리카락이 내려온 왼쪽 어깨 뒤에 꽂힌 듯이
-  sprite(c, 'ruler', 0, W / 2 - min(W * .31, m * .5), H * .53 + up, m * .37, -.2 + sin(t / 1200) * .015); shade(c, 0, 0);
+  const m = min(W, H), up = sin(t / 900) * m * .006, ox = A.x * W * .5, oy = -A.y * H * .5; shade(c, small ? 0 : 14, 7);
+  sprite(c, 'tape', 0, W / 2 - min(W * .345, m * .52), H * .165 + up, m * .29, -.2 + sin(t / 1100) * .02);
+  sprite(c, 'hammer', 0, W / 2 + min(W * .385, m * .57), H * .345 - up, m * .42, -.57 + sin(t / 1000) * .02); shade(c, 0, 0);
+  for (const f of faces) if (f.hw) { const s = f.hw * HATS.dhat.photo * A.size * 800 / 762; c.save(); c.translate(f.hx + ox, f.hy + oy); c.rotate(f.hr); c.translate(0, hatY(f)); const g = c.createLinearGradient(0, 0, 0, s * .15); g.addColorStop(0, '#3d1524'); g.addColorStop(1, '#8c3f5b'); c.fillStyle = g; c.beginPath(); c.ellipse(0, s * .045, s * .43, s * .135, 0, 0, 7); c.fill(); c.restore(); }
 }
+// 삼각자는 가슴 앞 왼쪽
+function divaFront(c, t, small) { const m = min(W, H); shade(c, small ? 0 : 12, 6); sprite(c, 'ruler', 0, W / 2 - min(W * .225, m * .36), H * .785, m * .42, -.3 + sin(t / 1200) * .015); shade(c, 0, 0); }
 const NOTE = [['다시 그려오세요', '교수님 안 돼요!! 저 졸업해요'], ['해치 빠졌다', '그건 그래픽이에요 교수님'], ['치수 다시', '이미 제출했어요…'], ['처음부터 다시', '저 이제 회사 가요']];
 function redoDraw(c, q, t, small) {
   const p = H > W, T = (q.t * 1000 + (small ? 1800 : 0)) / 1000 % 7.5, n = floor((q.t + (small ? 1.8 : 0)) / 7.5) % NOTE.length, [red, blue] = NOTE[n], w = p ? W * .86 : W * .62, h = w * .74, f = main(), x = W / 2 - w / 2, y = min(H - h * .98, max(f.y + f.h * .62, H * .5)) + sin(t / 800) * H * .003, R = '#df2a1e';
@@ -392,7 +395,7 @@ function draw(c, q, t, small) {
   if (e.night) { sleepy(c, q, t, small); nightFront(c, t, small); }
   for (const p of q.parts) if (p.st) { const pop = p.a < .22 ? 1 + .28 * sin(p.a / .22 * PI) : 1; shade(c, sh && p.k !== 'foam' ? 7 : 0, 4); sprite(c, p.k, p.i, p.x, p.y, p.s * pop, p.r); } shade(c, 0, 0);
   if (e.hat && IMG[e.hat]) for (const f of faces) {
-    const h = HATS[e.hat]; if (h.photo) { if (!f.hw) continue; const s = f.hw * h.photo * A.size * 800 / 762, yw = clamp(f.yaw, -.7, .7); c.save(); c.translate(f.hx + ox, f.hy + oy); c.rotate(f.hr); c.translate(0, min(f.brow * .75 + f.lid * .25, f.lid - f.h * .075)); c.save(); c.globalCompositeOperation = 'multiply'; c.translate(0, -f.h * .015); c.scale(f.hw * .5, f.h * .13); { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(70,25,35,.62)'); g.addColorStop(.55, 'rgba(70,25,35,.28)'); g.addColorStop(1, 'rgba(70,25,35,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); } c.restore(); c.transform(1 - abs(yw) * .16, yw * .07, 0, 1, 0, 0); shade(c, sh ? 12 : 0, 7); c.drawImage(IMG[e.hat], -s / 2, -s * .866, s, s); c.restore(); shade(c, 0, 0); continue; } const z = SHEETS[e.hat][1], unit = f.w * h.k * 1.12 * A.size, s = unit * h.ext * 2, [ax, ay] = cell(e.hat, clamp(4 + round(f.yaw / .2), 0, 8));
+    const h = HATS[e.hat]; if (h.photo) { if (!f.hw) continue; const s = f.hw * h.photo * A.size * 800 / 762, yw = clamp(f.yaw, -.7, .7); c.save(); c.translate(f.hx + ox, f.hy + oy); c.rotate(f.hr); c.translate(0, hatY(f)); c.save(); c.globalCompositeOperation = 'multiply'; c.translate(0, f.h * .055); c.scale(f.hw * .47, f.h * .09); { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(70,25,35,.62)'); g.addColorStop(.55, 'rgba(70,25,35,.28)'); g.addColorStop(1, 'rgba(70,25,35,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); } c.restore(); c.transform(1 - abs(yw) * .16, yw * .07, 0, 1, 0, 0); shade(c, sh ? 12 : 0, 7); c.drawImage(IMG[e.hat], -s / 2, -s * .6825, s, s); c.restore(); shade(c, 0, 0); continue; } const z = SHEETS[e.hat][1], unit = f.w * h.k * 1.12 * A.size, s = unit * h.ext * 2, [ax, ay] = cell(e.hat, clamp(4 + round(f.yaw / .2), 0, 8));
     c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.roll); c.drawImage(IMG[e.hat], ax, ay, z, z, -s / 2, -s / 2 - h.off * unit + f.h * (h.low || .02), s, s); c.restore();
   }
   c.restore(); if (e.master && hasMask) podium(c, q, t, small);
@@ -400,6 +403,7 @@ function draw(c, q, t, small) {
   for (const o of orb) if (o.z >= 0) { shade(c, sh ? 10 : 0, 5); sprite(c, e.orbit, o.i, o.x, o.y, o.s); } shade(c, 0, 0);
   if (e.arms) armsDraw(c, q, t, small, true);
   if (e.redo) redoDraw(c, q, t, small);
+  if (e.tape) divaFront(c, t, small);
   if (e.pink) pinkDraw(c, q, t, small); if (e.save) saveDraw(c, q, t, small);
   if (e.palm) {
     const on = hands.filter(h => h.item >= 0);
