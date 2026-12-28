@@ -8,8 +8,8 @@ const $ = i => document.getElementById(i), {PI, min, max, abs, hypot, random, fl
 const rr = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)], clamp = (v, a, b) => max(a, min(b, v));
 
 // 소품 시트: [장 수, 한 장의 픽셀 크기]
-const SHEETS = {note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], diva: [9, 512], tape: [1, 768], clip: [1, 640], cap: [9, 512], sheet: [1, 1024], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
-const HATS = {sheep: {ext: 2.2, off: .25, k: .56}, helmet: {ext: 2.05, off: .45, k: .5}, diva: {ext: 2.05, off: .45, k: .52}, cap: {ext: 2.25, off: .35, k: .5}};
+const SHEETS = {note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], vest: [1, 1000], cap: [9, 512], sheet: [1, 1024], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
+const HATS = {sheep: {ext: 2.2, off: .25, k: .56}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {photo: 1.42}, cap: {ext: 2.25, off: .35, k: .5}};
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
@@ -34,7 +34,7 @@ const BOOTHS = {
       {name: '핑크 탈출', pink: 1, help: '손바닥으로 문지르면 깎이고, 검지만 펴면 열선이 돼요. 화면을 문질러도 돼요'},
       {name: 'Ctrl+S 눌렀어?', save: 1, help: '작업하다가 Ctrl+S가 뜨면 손으로 쳐서 저장하세요. 늦으면 다 날아가요'},
       {name: '거장의 크리틱', master: 1, help: '거장이 매섭게 크리틱해요. 톡 누르면 바뀌고, 사진을 넣으면 뒤에 액자로 걸려요'},
-      {name: '건축과 디바', hat: 'diva', tape: 1, help: '손을 들면 줄자가 생겨요. 두 손을 벌리면 내 매력을 재 줘요'},
+      {name: '건축과 디바', hat: 'dhat', tape: 1, help: '두 손을 들면 줄자와 망치를 쥐어요. 어깨까지 나오게 조금 멀리서 찍으면 조끼가 예뻐요'},
       {name: '다시 그려오세요', hat: 'cap', redo: 1, help: '졸업식까지 따라온 빨간 펜이에요. 도면 윗부분을 손으로 잡아 보세요'},
       {name: '손이 모자라', arms: 1, help: '입에 펜을 물고 팔 네 개가 더 생겨요. 입을 벌리면 더 빨라져요'},
       {name: '마감 3시간 전', night: 1, help: '눈이 스르르 감기고 눈물이 나요. 하품하듯 입을 크게 벌려 보세요'},
@@ -200,14 +200,22 @@ function pinkDraw(c, q, t, small) {
 }
 // ---------- Ctrl+S 눌렀어? work(복붙) → warn(저장하라고 뜸) → ok 또는 hang(응답 없음) → off(화면 꺼짐) → dead(다 날아감)
 const LOST = ['저장 안 한 8시간', '계단 상세도 전부', '방금 고친 입면', '어제의 나', '레이어 정리한 것'];
+// 조끼는 사람 윤곽 안에만 입히고, 원래 옷의 주름과 앞으로 내려온 머리카락을 살린다
+const [vc, vx] = mk(10, 10), [hc, hx] = mk(135, 180, {willReadFrequently: true});
+function vestDraw(c, f, small) {
+  if (!IMG.vest || !hasMask) return; const w = round(W / 2), h = round(H / 2); if (vc.width !== w || vc.height !== h) { vc.width = w; vc.height = h; } const s = f.w * 3.4 * A.size, top = f.y + f.h * .67, sway = f.roll * .35, put = g => { g.save(); g.scale(.5, .5); g.translate(f.x - sin(f.roll) * f.h * .4, top); g.rotate(sway); g.drawImage(IMG.vest, -s / 2, -s * .04, s, s * 1.3); g.restore(); };
+  vx.globalCompositeOperation = 'copy'; vx.fillStyle = 'rgba(0,0,0,0)'; vx.fillRect(0, 0, w, h); vx.globalCompositeOperation = 'source-over'; put(vx); vx.globalCompositeOperation = 'destination-in'; vx.drawImage(mc2, 0, 0, w, h);
+  // 머리카락: 정수리 색과 비슷한 어두운 곳은 조끼 앞으로. 옷 색이 머리색과 비슷하면 건너뛴다
+  hx.drawImage(base, 0, 0, 135, 180); const im = hx.getImageData(0, 0, 135, 180), d = im.data, at = (x, y) => { let R = 0, G = 0, B0 = 0, n = 0; const cx1 = round(x / W * 135), cy1 = round(y / H * 180); for (let v = -2; v < 3; v++) for (let u = -2; u < 3; u++) { const i = (clamp(cy1 + v, 0, 179) * 135 + clamp(cx1 + u, 0, 134)) * 4; R += d[i]; G += d[i + 1]; B0 += d[i + 2]; n++; } return [R / n, G / n, B0 / n]; }, far = (a, b) => hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const hair = at(f.tx, f.ty - f.h * .13), wear = at(f.x, min(H * .97, f.y + f.h * 1.35)), lum = (hair[0] + hair[1] + hair[2]) / 3;
+  if (lum < 120 && far(hair, wear) > 48) { const lim = min(62, far(hair, wear) * .55); for (let i = 0; i < d.length; i += 4) { const x = (i / 4) % 135 / 135 * W, y = floor(i / 540) / 180 * H, e = hypot(d[i] - hair[0], d[i + 1] - hair[1], d[i + 2] - hair[2]); d[i + 3] = abs(x - f.x) < f.w * 1.05 && y < f.y + f.h * 1.9 ? clamp((lim - e) / (lim * .35), 0, 1) * 255 : 0; } hx.putImageData(im, 0, 0); vx.globalCompositeOperation = 'destination-out'; vx.imageSmoothingQuality = 'high'; vx.drawImage(hc, 0, 0, w, h); }
+  vx.globalCompositeOperation = 'source-over'; shade(c, small ? 0 : 7, 3); c.drawImage(vc, 0, 0, W, H); shade(c, 0, 0);
+  if (!small) { vx.globalCompositeOperation = 'source-in'; vx.drawImage(base, 0, 0, w, h); vx.globalCompositeOperation = 'saturation'; vx.fillStyle = '#808080'; vx.fillRect(0, 0, w, h); vx.globalCompositeOperation = 'source-over'; vx.save(); vx.globalCompositeOperation = 'destination-in'; put(vx); vx.restore(); c.save(); c.globalAlpha = .3; c.globalCompositeOperation = 'soft-light'; c.drawImage(vc, 0, 0, W, H); c.restore(); }
+}
 function divaDraw(c, q, t, small) {
-  const p = H > W, z = p ? W * .43 : H * .46; shade(c, small ? 0 : 16, 6); sprite(c, 'clip', 0, W - z * .4, H - z * .4 + sin(t / 700) * H * .004, z, sin(t / 900) * .02); shade(c, 0, 0);
-  const hs = hands.slice(0, 2).sort((a, b) => a.x - b.x), T = (h, k = 1) => { shade(c, small ? 0 : 14, 5); sprite(c, 'tape', 0, h.x + h.s * .28, h.y - h.s * .05, h.s * 2.5 * k, sin(t / 800) * .03); shade(c, 0, 0); };
-  if (hs.length === 2) {
-    const [a, b] = hs, dx = b.x - a.x, dy = b.y - a.y, L = hypot(dx, dy), w = clamp((a.s + b.s) * .15, 14, 50); c.save(); c.translate(a.x, a.y); c.rotate(Math.atan2(dy, dx)); shade(c, small ? 0 : 10, 5); c.fillStyle = '#ffd93b'; c.fillRect(0, -w / 2, L, w); shade(c, 0, 0); c.fillStyle = '#26262b'; const g = w * .28; for (let i = 0; i * g < L; i++) c.fillRect(i * g, -w / 2, max(1.5, w * .05), w * (i % 5 ? .28 : .5)); for (let i = 5; i * g < L - w; i += 5) txt(c, String(i), i * g + w * .3, w * .24, w * .36, i % 10 ? '#26262b' : '#d9261c', 'center', 800); c.fillStyle = '#c9ccd4'; c.fillRect(L - w * .12, -w * .7, w * .2, w * 1.4); c.restore();
-    T(a, .9); pill(c, floor(t / 2200) % 2 ? '매력: 측정 불가' : `폭 ${(L / main().w * 16 / 100).toFixed(2)}m · 허용 오차 0`, (a.x + b.x) / 2, max((a.y + b.y) / 2 + H * .055, main().y + main().h * .72), H * .027);
-  } else if (hs.length) T(hs[0]); else T({x: W * .17, y: H * .82, s: min(W, H) * .15});
-  for (let i = 0; i < 7; i++) { const f = main(), v = (t / 1500 + i * .37) % 1, a = i * 2.4 + 1, s = sin(v * PI) * f.w * .09, x = f.x + cos(a) * f.w * (.95 + .2 * (i % 2)), y = f.y - f.h * .35 + sin(a) * f.h * .75; c.fillStyle = i % 2 ? '#fff' : '#ffd84d'; c.beginPath(); for (let k = 0; k < 8; k++) { const g = k * PI / 4, R = k % 2 ? s * .28 : s; c.lineTo(x + cos(g) * R, y + sin(g) * R); } c.fill(); }
+  handsFront(c); const hs = hands.slice(0, 2).sort((a, b) => a.x - b.x), m = min(W, H), one = hs.length === 1 && hs[0].x > W / 2;
+  const L = hs[0] && !one ? hs[0] : {x: W * .2, y: H * .84, s: m * .17}, R = hs[1] || (one ? hs[0] : {x: W * .8, y: H * .84, s: m * .17}); shade(c, small ? 0 : 14, 6);
+  sprite(c, 'tape', 0, L.x + L.s * .3, L.y, clamp(L.s * 2.5, m * .3, m * .6), sin(t / 900) * .03); sprite(c, 'hammer', 0, R.x + R.s * .05, R.y - R.s * .15, clamp(R.s * 3.1, m * .36, m * .72), -.35 + sin(t / 700) * .05); shade(c, 0, 0);
 }
 const NOTE = [['다시 그려오세요', '교수님 안 돼요!! 저 졸업해요'], ['해치 빠졌다', '그건 그래픽이에요 교수님'], ['치수 다시', '이미 제출했어요…'], ['처음부터 다시', '저 이제 회사 가요']];
 function redoDraw(c, q, t, small) {
@@ -231,24 +239,29 @@ function armsDraw(c, q, t, small, front) {
   ['슥슥', '타닥타닥', '쓱싹', '호로록'].forEach((s, n) => { const v = (t / 1500 * fast + n / 4) % 1; c.save(); c.globalAlpha = sin(v * PI); c.translate(W * [.14, .5, .84, .86][n] + sin(v * 6) * 8, H * [.68, .74, .7, .3][n] - v * H * .05); c.rotate([-.15, 0, .15, .1][n]); c.font = `900 ${H * .026}px ${DF}`; c.textAlign = 'center'; c.lineWidth = H * .007; c.lineJoin = 'round'; c.strokeStyle = '#fff'; c.strokeText(s, 0, 0); c.fillStyle = '#1d1d1f'; c.fillText(s, 0, 0); c.restore(); });
 }
 function saveStep(q, t, small) {
-  const v = q.v ||= {ph: 'work', t0: t, n: 0, clips: [], hits: 0, next: 5 + floor(random() * 3), round: 0}, d = (t - v.t0) / 1000, go = ph => { v.ph = ph; v.t0 = t; }, f = main();
-  if (v.ph === 'work' && d > .9) { v.t0 = t; if (v.n++ % 2) { const i = v.clips.length; v.clips.push({x: W * [.2, .8, .22, .78, .5, .3, .7, .2, .8][i % 9] + rr(-20, 20), y: H * [.25, .3, .55, .6, .8, .42, .75, .8, .22][i % 9] + rr(-20, 20), at: t}); if (v.clips.length >= v.next) go('warn'); } }
+  const v = q.v ||= {ph: 'work', t0: t, n: 0, clips: [], hits: 0, next: 6 + floor(random() * 3), round: 0}, d = (t - v.t0) / 1000, go = ph => { v.ph = ph; v.t0 = t; }, f = main();
+  if (v.ph === 'work' && d > max(.13, .42 - v.n * .035)) { v.t0 = t; if (v.n++ % 2) { const i = v.clips.length; v.clips.push({x: W * [.2, .8, .22, .78, .5, .3, .7, .2, .8][i % 9] + rr(-20, 20), y: H * [.25, .3, .55, .6, .8, .42, .75, .8, .22][i % 9] + rr(-20, 20), at: t}); if (v.clips.length >= v.next) go('warn'); } }
   if (v.ph === 'warn') {
     const kx = W * .5, ky = H * .7, near = p => p && abs(p.x - kx) < W * .36 && abs(p.y - ky) < H * .13; for (const h of hands) { const inside = near(h); if (d > .3 && inside && (h.out || hypot(h.vx, h.vy) > h.s * 3)) v.hit = 1; h.out = !inside; } if (rub && !small && near(rub)) v.hit = 1; if (small && v.round % 2 && d > 1.4) v.hit = 1;
-    if (v.hit) { v.hit = 0; v.hits++; go('ok'); if (!small) for (const s of [-1, 1]) burst(q, W * (.5 + s * .25), H * .6, W * .1); } else if (d > 2.8) go('hang');
+    if (v.hit) { v.hit = 0; v.hits++; go('ok'); if (!small) for (const s of [-1, 1]) burst(q, W * (.5 + s * .25), H * .6, W * .1); } else if (d > 1.9) go('hang');
   }
-  if (v.ph === 'ok' && d > 2.4 || v.ph === 'dead' && d > 5) { v.clips = []; v.n = 0; v.round++; v.next = 4 + floor(random() * 4); go('work'); }
-  if (v.ph === 'hang' && d > 1.5) go('off'); if (v.ph === 'off' && d > .75) { v.lost = pick(LOST); go('dead'); }
+  if (v.ph === 'ok' && d > 1.5 || v.ph === 'dead' && d > 3.2) { v.clips = []; v.n = 0; v.round++; v.next = 6 + floor(random() * 4); go('work'); }
+  if (v.ph === 'hang' && d > 1.45) go('off'); if (v.ph === 'off' && d > .42) { v.lost = pick(LOST); go('dead'); }
 }
 const box = (c, x, y, w, h, z, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, z); c.fill(); }, txt = (c, s, x, y, z, col, al = 'center', wt = 700) => { c.font = `${wt} ${z}px ${DF}`; c.textAlign = al; c.textBaseline = 'middle'; c.fillStyle = col; c.fillText(s, x, y); };
 function cap(c, s, x, y, w, h, down) { const e = h * .17; box(c, x - w / 2, y - h / 2 + e, w, h, h * .2, '#a9adb8'); const o = down ? e * .8 : 0; box(c, x - w / 2, y - h / 2 + o, w, h, h * .2, '#d9dce4'); box(c, x - w / 2 + h * .07, y - h / 2 + o + h * .04, w - h * .14, h * .84, h * .16, '#fdfdff'); txt(c, s, x, y + o - h * .04, h * .42, '#26262b', 'center', 800); }
 function face1(c, x, y, w, k = 1) { const f = main(), sw = f.w * 1.7, sh = f.h * 1.75, h = w * sh / sw; c.save(); c.translate(x, y); c.scale(k, k); shade(c, 14, 6); box(c, -w / 2, -h / 2 - w * .11, w, h + w * .11, w * .035, '#fff'); shade(c, 0, 0); for (const [i, col] of ['#ff5f57', '#febc2e', '#28c840'].entries()) { c.fillStyle = col; c.beginPath(); c.arc(-w / 2 + w * (.07 + i * .065), -h / 2 - w * .053, w * .021, 0, 7); c.fill(); } c.save(); c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, [0, 0, w * .035, w * .035]); c.clip(); c.drawImage(base, f.x - sw / 2, f.y - sh * .56, sw, sh, -w / 2, -h / 2, w, h); c.restore(); c.restore(); return h; }
+const ERR = [['오류', '응답이 없습니다'], ['메모리 부족', '창을 너무 많이 열었습니다'], ['치명적인 오류', '파일이 손상되었습니다'], ['저장 실패', '다른 곳에서 사용 중입니다'], ['오류 0x마감', '알 수 없는 이유입니다'], ['라이선스 만료', '학생용 버전입니다']];
+function oops(c, x, y, w, i, round) {
+  const [a, b] = ERR[(i * 5 + round) % ERR.length], h = w * .5, l = x - w / 2, p = y - h / 2; c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(l + w * .018, p + w * .022, w, h); c.fillStyle = '#ecebe6'; c.fillRect(l, p, w, h); c.strokeStyle = '#8b8b90'; c.lineWidth = w * .006; c.strokeRect(l, p, w, h); c.fillStyle = '#1b4fbf'; c.fillRect(l + w * .008, p + w * .008, w * .984, w * .096); txt(c, a, l + w * .035, p + w * .058, w * .055, '#fff', 'left', 700); c.fillStyle = '#d8372b'; c.fillRect(l + w * .908, p + w * .018, w * .074, w * .074); txt(c, '×', l + w * .945, p + w * .055, w * .075, '#fff', 'center', 700);
+  c.fillStyle = '#d8372b'; c.beginPath(); c.arc(l + w * .12, p + w * .225, w * .058, 0, 7); c.fill(); txt(c, '×', l + w * .12, p + w * .225, w * .1, '#fff', 'center', 800); txt(c, b, l + w * .215, p + w * .225, w * .056, '#1d1d1f', 'left', 600); c.fillStyle = '#fbfbf9'; c.fillRect(l + w * .37, p + w * .355, w * .26, w * .095); c.strokeRect(l + w * .37, p + w * .355, w * .26, w * .095); txt(c, '확인', x, p + w * .405, w * .05, '#1d1d1f', 'center', 600);
+}
 function saveDraw(c, q, t, small) {
   const v = q.v; if (!v) return; const d = (t - v.t0) / 1000, u = min(W, H * .75), bar = H * .052, dirty = v.ph !== 'ok';
   if (v.ph === 'dead') {
     c.fillStyle = '#101114'; c.fillRect(0, 0, W, H); const k = min(1, d * 3), fh = u * .42; c.save(); c.globalAlpha = k; face1(c, W / 2, H * .37, u * .42); c.globalCompositeOperation = 'saturation'; c.fillStyle = '#808080'; c.fillRect(0, 0, W, H); c.restore();
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const z = (t / 900 + i / 3) % 1; c.fillStyle = `rgba(120,200,255,${.9 * (1 - z)})`; c.beginPath(); c.arc(W / 2 + s * u * .075, H * .36 + z * u * .24, u * .014, 0, 7); c.fill(); }
-    txt(c, v.lost, W / 2, H * .67, u * .066, '#fff', 'center', 800); txt(c, '저장되지 않고 사라졌습니다', W / 2, H * .725, u * .046, '#c9cbd2', 'center', 600); if (d > 1.2) txt(c, '복구된 파일 0개', W / 2, H * .79, u * .038, '#ff7b72', 'center', 700); if (d > 2.4) txt(c, `다시 시작하는 중${'.'.repeat(1 + floor(t / 400) % 3)}`, W / 2, H * .87, u * .034, '#8d9099', 'center', 500); return;
+    txt(c, v.lost, W / 2, H * .67, u * .066, '#fff', 'center', 800); txt(c, '저장되지 않고 사라졌습니다', W / 2, H * .725, u * .046, '#c9cbd2', 'center', 600); if (d > .5) txt(c, '복구된 파일 0개', W / 2, H * .79, u * .038, '#ff7b72', 'center', 700); if (d > 1.3) txt(c, `다시 시작하는 중${'.'.repeat(1 + floor(t / 400) % 3)}`, W / 2, H * .87, u * .034, '#8d9099', 'center', 500); return;
   }
   for (const p of v.clips) { const a = (t - p.at) / 1000; face1(c, p.x, p.y, u * .3, a < .3 ? 1.18 - .18 * a / .3 : 1); }
   // 프로그램 창
@@ -256,13 +269,18 @@ function saveDraw(c, q, t, small) {
   c.fillStyle = '#24262d'; c.fillRect(0, H - bar, W, bar); if (v.ph === 'work') txt(c, v.n % 2 ? '명령: 복사' : '명령: 붙여넣기', W * .035, H - bar / 2, bar * .38, '#b9bdc8', 'left', 500);
   const cx1 = W * .5 + sin(t / 610) * W * .3, cy1 = H * .5 + cos(t / 470) * H * .25; if (v.ph === 'work') { c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = u * .0025; c.beginPath(); c.moveTo(cx1, bar); c.lineTo(cx1, H - bar); c.moveTo(0, cy1); c.lineTo(W, cy1); c.stroke(); c.strokeRect(cx1 - u * .012, cy1 - u * .012, u * .024, u * .024); }
   if (v.ph === 'work' && v.n) { const V = v.n % 2 === 0, down = d < .22, y = H * .86, h = u * .12; cap(c, 'Ctrl', W * .5 - h * .82, y, h * 1.75, h, down); cap(c, V ? 'V' : 'C', W * .5 + h * .82, y, h * 1.1, h, down); }
+  if (v.ph === 'warn') for (let i = 0; i < min(5, floor(d / .22)); i++) oops(c, W * [.24, .77, .3, .72, .5][i], H * [.2, .29, .42, .5, .13][i], u * .44, i, v.round);
   if (v.ph === 'warn') {
     c.fillStyle = `rgba(214,30,30,${.12 + .12 * sin(t / 70)})`; c.fillRect(0, bar, W, H - bar * 2); const s = 1 + .05 * sin(t / 90), h = u * .22, x = W / 2, y = H * .7; box(c, x - u * .4, y - h * 1.55, u * .8, h * .62, h * .31, '#d5231a'); txt(c, '컴퓨터가 수상해요! 지금 저장!', x, y - h * 1.24, u * .046, '#fff', 'center', 800);
-    c.save(); c.translate(x, y); c.scale(s, s); cap(c, 'Ctrl', -h * .72, 0, h * 1.7, h); cap(c, 'S', h * .95, 0, h * 1.15, h); c.restore(); const w = u * .7; box(c, x - w / 2, y + h * .92, w, h * .12, h * .06, 'rgba(255,255,255,.4)'); box(c, x - w / 2, y + h * .92, w * max(.02, 1 - d / 2.8), h * .12, h * .06, '#fff');
+    c.save(); c.translate(x, y); c.scale(s, s); cap(c, 'Ctrl', -h * .72, 0, h * 1.7, h); cap(c, 'S', h * .95, 0, h * 1.15, h); c.restore(); const w = u * .7; box(c, x - w / 2, y + h * .92, w, h * .12, h * .06, 'rgba(255,255,255,.4)'); box(c, x - w / 2, y + h * .92, w * max(.02, 1 - d / 1.9), h * .12, h * .06, '#fff');
   }
   if (v.ph === 'ok') { const z = d < .4 ? 1 - Math.pow(2, -8 * d / .4) * cos(d * 30) : 1; c.save(); c.translate(W / 2, H * .7); c.scale(z, z); shade(c, 20, 6); box(c, -u * .33, -u * .095, u * .66, u * .19, u * .05, '#1f9d55'); shade(c, 0, 0); txt(c, '저장했다!!', 0, -u * .02, u * .072, '#fff', 'center', 900); txt(c, `오늘 살린 작업 ${v.hits}번`, 0, u * .052, u * .034, '#d9ffe6', 'center', 600); c.restore(); }
-  if (v.ph === 'hang' || v.ph === 'off') { c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(0, bar, W, H - bar * 2); for (let i = 0; i < 12; i++) { c.save(); c.translate(W / 2, H * .45); c.rotate(i * PI / 6); box(c, -u * .008, -u * .075, u * .016, u * .04, u * .008, `rgba(40,42,50,${1 - ((floor(t / 80) - i + 1200) % 12) / 13})`); c.restore(); } txt(c, '어… 어어?', W / 2, H * .57, u * .06, '#26262b', 'center', 800); }
-  if (v.ph === 'off') { const k = min(1, d / .28), y = H / 2 * (1 - k) + 2, w = d < .3 ? W : W * max(0, 1 - (d - .3) / .25), x = (W - w) / 2; c.fillStyle = '#000'; c.fillRect(0, 0, W, H / 2 - (H / 2 - y) * 1 >= 0 ? H / 2 - (H / 2) * (1 - k) - 2 : 0); c.fillRect(0, H / 2 + (H / 2) * (1 - k) + 2, W, H); if (k >= 1) { c.fillRect(0, 0, W, H); if (w > 1) box(c, x, H / 2 - 3, w, 6, 3, '#fff'); } }
+  if (v.ph === 'hang' || v.ph === 'off') {
+    // 화면이 갈라지면서 에러 창이 계단처럼 쏟아진다
+    const g = v.ph === 'off' ? 1.45 : d; for (let i = 0; i < 7; i++) if (sin(floor(t / 45) * 12.9 + i * 78.2) > .1) { const y = (floor(t / 45) * .37 + i * .143) % 1 * H, h = H * (.012 + .03 * ((i * .37) % 1)), k = c.canvas.width / W; c.drawImage(c.canvas, 0, y * k, c.canvas.width, h * k, sin(i * 5 + t / 30) * W * .07, y, W, h); }
+    const n = min(26, floor(g / .045)); for (let i = 0; i < n; i++) { const col = floor(i / 9), s = i % 9; oops(c, W * ([.3, .62, .42][col] + s * .034), H * ([.16, .24, .4][col] + s * .052), u * .54, i, v.round); }
+  }
+  if (v.ph === 'off') { const k = min(1, d / .14), y = H / 2 * (1 - k) + 2, w = d < .16 ? W : W * max(0, 1 - (d - .16) / .18), x = (W - w) / 2; c.fillStyle = '#000'; c.fillRect(0, 0, W, H / 2 - (H / 2 - y) * 1 >= 0 ? H / 2 - (H / 2) * (1 - k) - 2 : 0); c.fillRect(0, H / 2 + (H / 2) * (1 - k) + 2, W, H); if (k >= 1) { c.fillRect(0, 0, W, H); if (w > 1) box(c, x, H / 2 - 3, w, 6, 3, '#fff'); } }
 }
 function step(q, dt, t, small) {
   const e = q.e, f = main(); q.t += dt; if (e.pink) pinkStep(q, t, small); if (e.save) saveStep(q, t, small);
@@ -345,8 +363,9 @@ function draw(c, q, t, small) {
   } else c.save();
   if (e.night) { sleepy(c, q, t, small); nightFront(c, t, small); }
   for (const p of q.parts) if (p.st) { const pop = p.a < .22 ? 1 + .28 * sin(p.a / .22 * PI) : 1; shade(c, sh && p.k !== 'foam' ? 7 : 0, 4); sprite(c, p.k, p.i, p.x, p.y, p.s * pop, p.r); } shade(c, 0, 0);
+  if (e.tape) for (const f of faces) vestDraw(c, f, small);
   if (e.hat && IMG[e.hat]) for (const f of faces) {
-    const h = HATS[e.hat], z = SHEETS[e.hat][1], unit = f.w * h.k * 1.12 * A.size, s = unit * h.ext * 2, [ax, ay] = cell(e.hat, clamp(4 + round(f.yaw / .2), 0, 8));
+    const h = HATS[e.hat]; if (h.photo) { const s = f.w * h.photo * A.size * 800 / 762, yw = clamp(f.yaw, -.7, .7); c.save(); c.translate(f.tx + ox + yw * f.w * .16, f.ty + oy + f.h * .215); c.rotate(f.roll); c.transform(1 - abs(yw) * .16, yw * .07, 0, 1, 0, 0); shade(c, sh ? 12 : 0, 7); c.drawImage(IMG[e.hat], -s / 2, -s * .9875, s, s); c.restore(); shade(c, 0, 0); continue; } const z = SHEETS[e.hat][1], unit = f.w * h.k * 1.12 * A.size, s = unit * h.ext * 2, [ax, ay] = cell(e.hat, clamp(4 + round(f.yaw / .2), 0, 8));
     c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.roll); c.drawImage(IMG[e.hat], ax, ay, z, z, -s / 2, -s / 2 - h.off * unit + f.h * (h.low || .02), s, s); c.restore();
   }
   c.restore(); if (e.master && hasMask) podium(c, q, t, small);
