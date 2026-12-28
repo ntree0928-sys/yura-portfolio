@@ -8,23 +8,23 @@ const $ = i => document.getElementById(i), {PI, min, max, abs, hypot, random, fl
 const rr = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)], clamp = (v, a, b) => max(a, min(b, v));
 
 // 소품 시트: [장 수, 한 장의 픽셀 크기]
-const SHEETS = {fairy: [5, 512], note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], ruler: [1, 640], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
-const HATS = {sheep: {ext: 2.2, off: .25, k: .56}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {photo: 1.39}, cap: {ext: 2.25, off: .35, k: .5}};
+const SHEETS = {fairy: [5, 512], note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], lamb: [1, 736], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], ruler: [1, 640], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
+const HATS = {lamb: {wrap: 1}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {photo: 1.39}, cap: {ext: 2.25, off: .35, k: .5}};
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
-    name: '새해 복', tag: 'NEW', gate: '복 받을 준비 됐어요?', bg: '#23694a', accent: '#f6c9cf', img: ['fairy', 'note', 'coin', 'pouch', 'sheep'], back: 'note', item: 'pouch', itemK: 2.1,
+    name: '새해 복', tag: 'NEW', gate: '복 받을 준비 됐어요?', bg: '#23694a', accent: '#f6c9cf', img: ['fairy', 'note', 'coin', 'pouch', 'lamb'], back: 'note', item: 'pouch', itemK: 2.1,
     items: ['재물복', '인연복', '잠복', '먹을복', '합격복'], foot: '2027 새해 복 많이 받으세요',
     fx: [
       {name: '복 뿌리는 요정', fairy: 1, help: '요정들이 복별을 솔솔 뿌려줘요. 입을 크게 벌리면 와르르 쏟아져요'},
       {name: '복 달라붙기', rain: MONEY, magnet: .9, rate: 20, help: '가만히 있으면 복이 달라붙고, 고개를 세게 흔들면 우수수 떨어져요'},
-      {name: '양털 모자', hat: 'sheep'},
+      {name: '양털 모자', hat: 'lamb'},
       {name: '올해의 복 뽑기', palm: 1, help: '손바닥을 활짝 펴면 올해의 복이 나와요. 주먹을 쥐었다 펴면 다시 뽑아요'},
       {name: '돈방석', pile: 'note', help: '배경이 돈으로 꽉 찰 때까지 잠깐 기다려 주세요'},
       {name: '달러 부채', crown: 'note'},
       {name: '복주머니 회전', orbit: 'pouch', orbitK: .56},
       {name: '왕달러', big: 'note'},
-      {name: '복 풀세트', hat: 'sheep', rain: MONEY, magnet: .8, rate: 14, palm: 1, pile: 'note', help: '전부 한꺼번에! 손바닥을 펴면 뽑기도 돼요'}
+      {name: '복 풀세트', hat: 'lamb', rain: MONEY, magnet: .8, rate: 14, palm: 1, pile: 'note', help: '전부 한꺼번에! 손바닥을 펴면 뽑기도 돼요'}
     ]
   },
   arch: {
@@ -55,7 +55,7 @@ function sprite(c, k, i, x, y, size, rot = 0) {
 
 // ---------- 첫 화면 카드
 const cards = Object.entries(BOOTHS).map(([k, b]) => `<button class="card" data-go="${k}" style="--k:${b.bg}"><img src="img/thumb_${k}.jpg" alt="">${b.tag ? `<b>${b.tag}</b>` : ''}<span class="pill">${b.name}</span></button>`);
-cards.push('<div class="card soon"><p>곧 열려요</p></div>'); $('grid').innerHTML = cards.join('');
+cards.push('<div class="card soon"><img src="img/soon.webp" alt=""><p>곧 열려요</p></div>'); $('grid').innerHTML = cards.join('');
 
 // ---------- 추적 모델
 // 구글 MediaPipe 엔진과 모델. gzip 으로 줄여 담았다(확장자만 wasm). 못 풀면 원본을 받는다
@@ -426,7 +426,10 @@ function draw(c, q, t, small) {
   if (e.night) { sleepy(c, q, t, small); nightFront(c, t, small); }
   for (const p of q.parts) if (p.st) { const pop = p.a < .22 ? 1 + .28 * sin(p.a / .22 * PI) : 1; shade(c, sh && p.k !== 'foam' ? 7 : 0, 4); sprite(c, p.k, p.i, p.x, p.y, p.s * pop, p.r); } shade(c, 0, 0);
   if (e.hat && IMG[e.hat]) for (const f of faces) {
-    const h = HATS[e.hat]; if (h.photo) { if (!f.hw) continue; const s = f.hw * h.photo * A.size * 800 / 762, yw = clamp(f.yaw, -.7, .7); c.save(); c.translate(f.hx + ox, f.hy + oy); c.rotate(f.hr); c.translate(0, hatY(f)); c.save(); c.globalCompositeOperation = 'multiply'; c.translate(0, f.h * .025); c.scale(f.hw * .47, f.h * .09); { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(70,25,35,.62)'); g.addColorStop(.55, 'rgba(70,25,35,.28)'); g.addColorStop(1, 'rgba(70,25,35,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); } c.restore(); c.transform(1 - abs(yw) * .16, yw * .07, 0, 1, 0, 0); shade(c, sh ? 12 : 0, 7); c.drawImage(IMG[e.hat], -s / 2, -s * .6825, s, s); c.restore(); shade(c, 0, 0); continue; } const z = SHEETS[e.hat][1], unit = f.w * h.k * 1.12 * A.size, s = unit * h.ext * 2, [ax, ay] = cell(e.hat, clamp(4 + round(f.yaw / .2), 0, 8));
+    const h = HATS[e.hat];
+    // 양털 모자: 사진 속 얼굴 구멍(가운데 366,345 · 폭 200 · 턱끈까지 215)을 얼굴에 맞춘다
+    if (h.wrap) { if (!f.hw) continue; const sx = f.hw * 1.13 / 200 * A.size, sy = clamp(f.h * .97 / 215 * A.size, sx * .92, sx * 1.22); c.save(); c.translate(f.hx + ox, f.hy + oy); c.rotate(f.hr); c.translate(clamp(f.yaw, -.7, .7) * f.w * .05, f.brow - f.h * .13); shade(c, sh ? 14 : 0, 6); c.drawImage(IMG[e.hat], -366 * sx, -343 * sy, 736 * sx, 736 * sy); c.restore(); shade(c, 0, 0); continue; }
+    if (h.photo) { if (!f.hw) continue; const s = f.hw * h.photo * A.size * 800 / 762, yw = clamp(f.yaw, -.7, .7); c.save(); c.translate(f.hx + ox, f.hy + oy); c.rotate(f.hr); c.translate(0, hatY(f)); c.save(); c.globalCompositeOperation = 'multiply'; c.translate(0, f.h * .025); c.scale(f.hw * .47, f.h * .09); { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(70,25,35,.62)'); g.addColorStop(.55, 'rgba(70,25,35,.28)'); g.addColorStop(1, 'rgba(70,25,35,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); } c.restore(); c.transform(1 - abs(yw) * .16, yw * .07, 0, 1, 0, 0); shade(c, sh ? 12 : 0, 7); c.drawImage(IMG[e.hat], -s / 2, -s * .6825, s, s); c.restore(); shade(c, 0, 0); continue; } const z = SHEETS[e.hat][1], unit = f.w * h.k * 1.12 * A.size, s = unit * h.ext * 2, [ax, ay] = cell(e.hat, clamp(4 + round(f.yaw / .2), 0, 8));
     c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.roll); c.drawImage(IMG[e.hat], ax, ay, z, z, -s / 2, -s / 2 - h.off * unit + f.h * (h.low || .02), s, s); c.restore();
   }
   c.restore(); if (e.master && hasMask) podium(c, q, t, small);
