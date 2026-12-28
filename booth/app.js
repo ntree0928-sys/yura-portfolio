@@ -8,8 +8,8 @@ const $ = i => document.getElementById(i), {PI, min, max, abs, hypot, random, fl
 const rr = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)], clamp = (v, a, b) => max(a, min(b, v));
 
 // 소품 시트: [장 수, 한 장의 픽셀 크기]
-const SHEETS = {note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], cap: [9, 512], sheet: [1, 1024], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
-const HATS = {sheep: {ext: 2.2, off: .25, k: .56}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {photo: 1.36}, cap: {ext: 2.25, off: .35, k: .5}};
+const SHEETS = {note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], ruler: [1, 640], cap: [9, 512], sheet: [1, 1024], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
+const HATS = {sheep: {ext: 2.2, off: .25, k: .56}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {photo: 1.52}, cap: {ext: 2.25, off: .35, k: .5}};
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
@@ -32,7 +32,7 @@ const BOOTHS = {
     items: ['새벽 3시의 박공집', '어긋난 유리탑', '아치 파빌리온', '빙글빙글 계단탑', '루버 타워'], foot: '건축과 생존 기록 2027',
     fx: [
       {name: '핑크 탈출', pink: 1, help: '손바닥으로 문지르면 깎이고, 검지만 펴면 열선이 돼요. 화면을 문질러도 돼요'},
-      {name: 'Ctrl+S 눌렀어?', save: 1, help: '네 컷으로 찍으면 4컷 만화가 돼요. 영상은 Ctrl+S가 뜰 때 손으로 쳐서 저장!'},
+      {name: 'Ctrl+S 눌렀어?', save: 1, help: '깜짝 놀란 표정으로 찍어보세요. 네 컷으로 찍으면 4컷 만화가 돼요'},
       {name: '거장의 크리틱', master: 1, help: '거장이 매섭게 크리틱해요. 톡 누르면 바뀌고, 사진을 넣으면 뒤에 액자로 걸려요'},
       {name: '건축과 디바', hat: 'dhat', tape: 1, help: '안전모가 커 보이면 조금 멀리서 찍어보세요'},
       {name: '다시 그려오세요', hat: 'cap', redo: 1, help: '졸업식까지 따라온 빨간 펜이에요. 도면 윗부분을 손으로 잡아 보세요'},
@@ -210,7 +210,9 @@ const LOST = ['저장 안 한 8시간', '계단 상세도 전부', '방금 고�
 function divaBack(c, t, small) {
   const m = min(W, H), up = sin(t / 900) * m * .006; shade(c, small ? 0 : 14, 7);
   sprite(c, 'tape', 0, W / 2 - min(W * .33, m * .5), H * .155 + up, m * .27, -.1 + sin(t / 1100) * .02);
-  sprite(c, 'hammer', 0, W / 2 + min(W * .36, m * .54), H * .42 - up, m * .43, -.72 + sin(t / 1000) * .02); shade(c, 0, 0);
+  sprite(c, 'hammer', 0, W / 2 + min(W * .36, m * .54), H * .42 - up, m * .43, -.72 + sin(t / 1000) * .02);
+  // 삼각자는 머리카락이 내려온 왼쪽 어깨 뒤에 꽂힌 듯이
+  sprite(c, 'ruler', 0, W / 2 - min(W * .31, m * .5), H * .53 + up, m * .37, -.2 + sin(t / 1200) * .015); shade(c, 0, 0);
 }
 const NOTE = [['다시 그려오세요', '교수님 안 돼요!! 저 졸업해요'], ['해치 빠졌다', '그건 그래픽이에요 교수님'], ['치수 다시', '이미 제출했어요…'], ['처음부터 다시', '저 이제 회사 가요']];
 function redoDraw(c, q, t, small) {
@@ -262,7 +264,9 @@ function cutDraw(c, v, t) {
   sub(c, CUTS[n][1]);
 }
 function saveStep(q, t, small) {
-  if (q.v?.ph === 'cut') { q.v.t0 ||= t; return; }
+  // 사진 모드와 효과 목록에서는 '응답 없음' 장면이 기본. 복붙 게임은 영상에서만
+  if (small || mode !== 'video') { if (q.v?.ph !== 'cut') q.v = {ph: 'cut', cut: 2, t0: t}; q.v.t0 ||= t; if (small && t - q.v.t0 > 4500) q.v.t0 = t; return; }
+  if (q.v?.ph === 'cut') q.v = null;
   const v = q.v ||= {ph: 'work', t0: t, n: 0, clips: [], hits: 0, next: 6 + floor(random() * 3), round: 0}, d = (t - v.t0) / 1000, go = ph => { v.ph = ph; v.t0 = t; }, f = main();
   if (v.ph === 'work' && d > max(.13, .42 - v.n * .035)) { v.t0 = t; if (v.n++ % 2) { const i = v.clips.length; v.clips.push({x: W * [.2, .8, .22, .78, .5, .3, .7, .2, .8][i % 9] + rr(-20, 20), y: H * [.25, .3, .55, .6, .8, .42, .75, .8, .22][i % 9] + rr(-20, 20), at: t}); if (v.clips.length >= v.next) go('warn'); } }
   if (v.ph === 'warn') {
@@ -388,7 +392,7 @@ function draw(c, q, t, small) {
   if (e.night) { sleepy(c, q, t, small); nightFront(c, t, small); }
   for (const p of q.parts) if (p.st) { const pop = p.a < .22 ? 1 + .28 * sin(p.a / .22 * PI) : 1; shade(c, sh && p.k !== 'foam' ? 7 : 0, 4); sprite(c, p.k, p.i, p.x, p.y, p.s * pop, p.r); } shade(c, 0, 0);
   if (e.hat && IMG[e.hat]) for (const f of faces) {
-    const h = HATS[e.hat]; if (h.photo) { if (!f.hw) continue; const s = f.hw * h.photo * A.size * 800 / 762, yw = clamp(f.yaw, -.7, .7); c.save(); c.translate(f.hx + ox, f.hy + oy); c.rotate(f.hr); c.translate(0, min(f.brow * .75 + f.lid * .25, f.lid - f.h * .075)); c.save(); c.globalCompositeOperation = 'multiply'; c.translate(0, -f.h * .015); c.scale(f.hw * .5, f.h * .13); { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(70,25,35,.62)'); g.addColorStop(.55, 'rgba(70,25,35,.28)'); g.addColorStop(1, 'rgba(70,25,35,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); } c.restore(); c.transform(1 - abs(yw) * .16, yw * .07, 0, 1, 0, 0); shade(c, sh ? 12 : 0, 7); c.drawImage(IMG[e.hat], -s / 2, -s * .79, s, s); c.restore(); shade(c, 0, 0); continue; } const z = SHEETS[e.hat][1], unit = f.w * h.k * 1.12 * A.size, s = unit * h.ext * 2, [ax, ay] = cell(e.hat, clamp(4 + round(f.yaw / .2), 0, 8));
+    const h = HATS[e.hat]; if (h.photo) { if (!f.hw) continue; const s = f.hw * h.photo * A.size * 800 / 762, yw = clamp(f.yaw, -.7, .7); c.save(); c.translate(f.hx + ox, f.hy + oy); c.rotate(f.hr); c.translate(0, min(f.brow * .75 + f.lid * .25, f.lid - f.h * .075)); c.save(); c.globalCompositeOperation = 'multiply'; c.translate(0, -f.h * .015); c.scale(f.hw * .5, f.h * .13); { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(70,25,35,.62)'); g.addColorStop(.55, 'rgba(70,25,35,.28)'); g.addColorStop(1, 'rgba(70,25,35,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); } c.restore(); c.transform(1 - abs(yw) * .16, yw * .07, 0, 1, 0, 0); shade(c, sh ? 12 : 0, 7); c.drawImage(IMG[e.hat], -s / 2, -s * .866, s, s); c.restore(); shade(c, 0, 0); continue; } const z = SHEETS[e.hat][1], unit = f.w * h.k * 1.12 * A.size, s = unit * h.ext * 2, [ax, ay] = cell(e.hat, clamp(4 + round(f.yaw / .2), 0, 8));
     c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.roll); c.drawImage(IMG[e.hat], ax, ay, z, z, -s / 2, -s / 2 - h.off * unit + f.h * (h.low || .02), s, s); c.restore();
   }
   c.restore(); if (e.master && hasMask) podium(c, q, t, small);
