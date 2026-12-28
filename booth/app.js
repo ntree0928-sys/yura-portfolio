@@ -9,7 +9,7 @@ const rr = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.le
 
 // 소품 시트: [장 수, 한 장의 픽셀 크기]
 const SHEETS = {note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], sheep: [9, 512], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], cap: [9, 512], sheet: [1, 1024], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
-const HATS = {sheep: {ext: 2.2, off: .25, k: .56}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {photo: 1.4}, cap: {ext: 2.25, off: .35, k: .5}};
+const HATS = {sheep: {ext: 2.2, off: .25, k: .56}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {photo: 1.36}, cap: {ext: 2.25, off: .35, k: .5}};
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
@@ -32,7 +32,7 @@ const BOOTHS = {
     items: ['새벽 3시의 박공집', '어긋난 유리탑', '아치 파빌리온', '빙글빙글 계단탑', '루버 타워'], foot: '건축과 생존 기록 2027',
     fx: [
       {name: '핑크 탈출', pink: 1, help: '손바닥으로 문지르면 깎이고, 검지만 펴면 열선이 돼요. 화면을 문질러도 돼요'},
-      {name: 'Ctrl+S 눌렀어?', save: 1, help: '작업하다가 Ctrl+S가 뜨면 손으로 쳐서 저장하세요. 늦으면 다 날아가요'},
+      {name: 'Ctrl+S 눌렀어?', save: 1, help: '네 컷으로 찍으면 4컷 만화가 돼요. 영상은 Ctrl+S가 뜰 때 손으로 쳐서 저장!'},
       {name: '거장의 크리틱', master: 1, help: '거장이 매섭게 크리틱해요. 톡 누르면 바뀌고, 사진을 넣으면 뒤에 액자로 걸려요'},
       {name: '건축과 디바', hat: 'dhat', tape: 1, help: '안전모가 커 보이면 조금 멀리서 찍어보세요'},
       {name: '다시 그려오세요', hat: 'cap', redo: 1, help: '졸업식까지 따라온 빨간 펜이에요. 도면 윗부분을 손으로 잡아 보세요'},
@@ -206,11 +206,11 @@ function pinkDraw(c, q, t, small) {
 // ---------- Ctrl+S 눌렀어? work(복붙) → warn(저장하라고 뜸) → ok 또는 hang(응답 없음) → off(화면 꺼짐) → dead(다 날아감)
 const LOST = ['저장 안 한 8시간', '계단 상세도 전부', '방금 고친 입면', '어제의 나', '레이어 정리한 것'];
 // 조끼는 사람 윤곽 안에만 입히고, 원래 옷의 주름과 앞으로 내려온 머리카락을 살린다
-// 줄자와 망치는 사람 뒤 배경에. 얼굴 양옆 빈 곳을 따라다닌다
+// 줄자와 망치는 사람 뒤 배경에, 정해진 자리: 줄자 왼쪽 위, 망치 오른쪽 가운데
 function divaBack(c, t, small) {
-  const f = main(), m = min(W, H), s = clamp(f.w * 1.15, m * .3, m * .44), d = f.w * .72 + s * .5; shade(c, small ? 0 : 16, 8);
-  sprite(c, 'tape', 0, clamp(f.x - d, s * .36, W - s * .5), clamp(f.y - f.h * .12, s * .5, H * .7) + sin(t / 900) * m * .008, s, -.1 + sin(t / 1100) * .03);
-  sprite(c, 'hammer', 0, clamp(f.x + d, s * .5, W - s * .4), clamp(f.y + f.h * .02, s * .6, H * .7) + sin(t / 800 + 1) * m * .008, s * 1.2, -.2 + sin(t / 1000) * .03); shade(c, 0, 0);
+  const m = min(W, H), up = sin(t / 900) * m * .006; shade(c, small ? 0 : 14, 7);
+  sprite(c, 'tape', 0, W / 2 - min(W * .33, m * .5), H * .155 + up, m * .27, -.1 + sin(t / 1100) * .02);
+  sprite(c, 'hammer', 0, W / 2 + min(W * .36, m * .54), H * .42 - up, m * .43, -.72 + sin(t / 1000) * .02); shade(c, 0, 0);
 }
 const NOTE = [['다시 그려오세요', '교수님 안 돼요!! 저 졸업해요'], ['해치 빠졌다', '그건 그래픽이에요 교수님'], ['치수 다시', '이미 제출했어요…'], ['처음부터 다시', '저 이제 회사 가요']];
 function redoDraw(c, q, t, small) {
@@ -233,7 +233,36 @@ function armsDraw(c, q, t, small, front) {
   for (const g of faces) { const m = g.geo[1], x = m.reduce((a, b) => a + b[0], 0) / m.length, y = m.reduce((a, b) => a + b[1], 0) / m.length; c.save(); c.translate(x, y); c.rotate(g.roll + .05 + sin(t / 240) * .03); sprite(c, 'pen', 0, 0, 0, g.w * .92); c.restore(); }
   ['슥슥', '타닥타닥', '쓱싹', '호로록'].forEach((s, n) => { const v = (t / 1500 * fast + n / 4) % 1; c.save(); c.globalAlpha = sin(v * PI); c.translate(W * [.14, .5, .84, .86][n] + sin(v * 6) * 8, H * [.68, .74, .7, .3][n] - v * H * .05); c.rotate([-.15, 0, .15, .1][n]); c.font = `900 ${H * .026}px ${DF}`; c.textAlign = 'center'; c.lineWidth = H * .007; c.lineJoin = 'round'; c.strokeStyle = '#fff'; c.strokeText(s, 0, 0); c.fillStyle = '#1d1d1f'; c.fillText(s, 0, 0); c.restore(); });
 }
+// 사진용 네 장면: 0 평화 1 복붙 2 응답 없음 3 꺼진 화면
+const CUTS = [['느긋하게 웃어요', '오늘은 일찍 자야지'], ['신나게 브이!', '복붙하니까 금방이네 ㅋㅋ'], ['깜짝 놀라요!', '어?'], ['영혼 없는 표정…', '저장… 했나?']];
+function sub(c, s) { const z = min(W, H * .75) * .064; c.font = `800 ${z}px ${DF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = z * .2; c.strokeStyle = 'rgba(0,0,0,.85)'; c.strokeText(s, W / 2, H * .885); c.fillStyle = '#fff'; c.fillText(s, W / 2, H * .885); }
+function cutDraw(c, v, t) {
+  const n = v.cut, f = main(), u = min(W, H * .75), bar = H * .052, d = (t - v.t0) / 1000;
+  if (n === 3) {
+    // 꺼진 모니터에 비친 내 얼굴
+    c.save(); c.globalCompositeOperation = 'saturation'; c.globalAlpha = .85; c.fillStyle = '#808080'; c.fillRect(0, 0, W, H); c.restore();
+    c.save(); c.globalCompositeOperation = 'multiply'; c.fillStyle = '#a3adbd'; c.fillRect(0, 0, W, H); const g = c.createRadialGradient(f.x, f.y, f.w * .5, f.x, f.y, max(W, H) * .62); g.addColorStop(0, '#fff'); g.addColorStop(.5, '#8a909c'); g.addColorStop(1, '#0a0b0e'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
+    c.save(); c.globalCompositeOperation = 'screen'; const l = c.createLinearGradient(0, 0, W * .8, H * .7); l.addColorStop(.18, 'rgba(190,205,230,0)'); l.addColorStop(.2, 'rgba(190,205,230,.13)'); l.addColorStop(.36, 'rgba(190,205,230,.05)'); l.addColorStop(.37, 'rgba(190,205,230,0)'); c.fillStyle = l; c.fillRect(0, 0, W, H); c.restore();
+    txt(c, '저장 안 된 작업 8시간', W / 2, H * .075, u * .046, '#fff', 'center', 800); txt(c, '복구된 파일 0개', W / 2, H * .122, u * .036, '#ff8a80', 'center', 700); return sub(c, CUTS[3][1]);
+  }
+  if (n === 1) {
+    // 나를 복사해서 붙여넣기: 뒤로 갈수록 작은 내가 줄줄이
+    const P = [[-.62, .5, .3], [.62, .5, .3], [-.3, .5, .3], [.3, .5, .3], [-.86, .62, .46], [.86, .62, .46], [-.5, .66, .5], [.5, .66, .5], [-.98, .86, .7], [.98, .86, .7]].slice(0, 2 + floor(d / .13));
+    if (hasMask) { shade(c, 10, 4); for (const [ox, , s] of P) c.drawImage(person, W / 2 + ox * W * .5 - f.x * s, H * (.04 + s * .36) + f.h * s * .5 - f.y * s + H * .02, W * s, H * s); shade(c, 0, 0); c.drawImage(person, 0, 0); }
+    else P.slice(-6).forEach(([ox], i) => face1(c, W / 2 + ox * W * .42, H * [.2, .2, .42, .42, .64, .64][i], u * .26));
+  }
+  if (n === 2) {
+    c.fillStyle = 'rgba(255,255,255,.18)'; c.fillRect(0, 0, W, H);
+    // 에러 창은 얼굴 둘레로만
+    const w = u * .46, R = [[-.1, .16], [.3, .1], [.72, .13], [1.02, .2], [-.02, .3], [1.04, .36], [-.12, .47], [1.1, .52], [.02, .63], [.98, .67], [.12, .79], [.86, .8]];
+    R.slice(0, 1 + floor(d / .1)).forEach(([x, y], i) => { let X = x * W, Y = y * H; const dx = X - f.x, dy = Y - f.y, need = max((f.w * .56 + w * .5 - abs(dx)), 0), vert = max(f.h * .56 + w * .24 - abs(dy), 0); if (need > 0 && vert > 0) { if (need < vert) X += Math.sign(dx || 1) * need; else Y += Math.sign(dy || 1) * vert; } for (let k = 2; k >= 0; k--) oops(c, X - k * w * .05, Y - k * w * .06, w, i + k, 0); });
+  }
+  c.fillStyle = '#24262d'; c.fillRect(0, 0, W, bar); txt(c, '졸업설계_최종_진짜최종 *', W * .035, bar / 2, bar * .4, '#fff', 'left', 600); txt(c, n === 2 ? '(응답 없음)' : n ? '저장 안 됨' : '밤 11:02', W * .965, bar / 2, bar * .36, n ? '#ff9d8a' : '#b9bdc8', 'right', 700);
+  if (n === 1) { const h = u * .11, y = H * .79; cap(c, 'Ctrl', W * .5 - h * .82, y, h * 1.75, h, true); cap(c, 'V', W * .5 + h * .82, y, h * 1.1, h, floor(t / 130) % 2 === 0); }
+  sub(c, CUTS[n][1]);
+}
 function saveStep(q, t, small) {
+  if (q.v?.ph === 'cut') { q.v.t0 ||= t; return; }
   const v = q.v ||= {ph: 'work', t0: t, n: 0, clips: [], hits: 0, next: 6 + floor(random() * 3), round: 0}, d = (t - v.t0) / 1000, go = ph => { v.ph = ph; v.t0 = t; }, f = main();
   if (v.ph === 'work' && d > max(.13, .42 - v.n * .035)) { v.t0 = t; if (v.n++ % 2) { const i = v.clips.length; v.clips.push({x: W * [.2, .8, .22, .78, .5, .3, .7, .2, .8][i % 9] + rr(-20, 20), y: H * [.25, .3, .55, .6, .8, .42, .75, .8, .22][i % 9] + rr(-20, 20), at: t}); if (v.clips.length >= v.next) go('warn'); } }
   if (v.ph === 'warn') {
@@ -252,7 +281,7 @@ function oops(c, x, y, w, i, round) {
   c.fillStyle = '#d8372b'; c.beginPath(); c.arc(l + w * .12, p + w * .225, w * .058, 0, 7); c.fill(); txt(c, '×', l + w * .12, p + w * .225, w * .1, '#fff', 'center', 800); txt(c, b, l + w * .215, p + w * .225, w * .056, '#1d1d1f', 'left', 600); c.fillStyle = '#fbfbf9'; c.fillRect(l + w * .37, p + w * .355, w * .26, w * .095); c.strokeRect(l + w * .37, p + w * .355, w * .26, w * .095); txt(c, '확인', x, p + w * .405, w * .05, '#1d1d1f', 'center', 600);
 }
 function saveDraw(c, q, t, small) {
-  const v = q.v; if (!v) return; const d = (t - v.t0) / 1000, u = min(W, H * .75), bar = H * .052, dirty = v.ph !== 'ok';
+  const v = q.v; if (!v) return; if (v.ph === 'cut') return cutDraw(c, v, t); const d = (t - v.t0) / 1000, u = min(W, H * .75), bar = H * .052, dirty = v.ph !== 'ok';
   if (v.ph === 'dead') {
     c.fillStyle = '#101114'; c.fillRect(0, 0, W, H); const k = min(1, d * 3), fh = u * .42; c.save(); c.globalAlpha = k; face1(c, W / 2, H * .37, u * .42); c.globalCompositeOperation = 'saturation'; c.fillStyle = '#808080'; c.fillRect(0, 0, W, H); c.restore();
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const z = (t / 900 + i / 3) % 1; c.fillStyle = `rgba(120,200,255,${.9 * (1 - z)})`; c.beginPath(); c.arc(W / 2 + s * u * .075, H * .36 + z * u * .24, u * .014, 0, 7); c.fill(); }
@@ -508,7 +537,7 @@ function loop(id) {
   const go = (q, c, small) => { const dt = min(small ? .12 : .05, (t - (q.last || t - 16)) / 1000); q.last = t; step(q, dt, t, small); if (q.e.blue) blueprint(); draw(c, q, t, small); };
   const raw = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(base, 0, 0, c.canvas.width, c.canvas.height); };
   if (gridOn) { if (live) { const L = [0, 1, 2].slice(0, S.length).map(() => turn++ % S.length); if (hasMask && L.some(i => behind(S[i].e))) cutPerson(); for (const i of L) go(S[i], tc[i], true); } else tc.forEach(raw); }
-  else if (live) { const e = S[cur].e; if (hasMask && behind(e)) cutPerson(); go(S[cur], cx, false); } else raw(cx);
+  else if (live) { const e = S[cur].e; if (hasMask && (behind(e) || S[cur].v?.cut === 1)) cutPerson(); go(S[cur], cx, false); } else raw(cx);
 }
 
 // ---------- 화면 이동
@@ -580,7 +609,12 @@ const thumb = c => { const [m, y] = mk(116, 116), q = min(c.width, c.height); y.
 $('shot').onclick = async () => {
   if (mode === 'video') { if (gridOn) choose(cur); return rec?.state === 'recording' ? stopRec() : startRec(); }
   if (busy) return; busy = true; $('shot').disabled = true; if (gridOn) choose(cur); const id = run, got = [];
-  for (let i = 0; i < (mode === 'four' ? 4 : 1); i++) { const s = await snap(id); if (!s) { busy = false; return; } got.push(s); if (mode === 'four') { $('hint').hidden = false; $('hint').textContent = `${i + 1} / 4`; } await wait(450); }
+  const four = mode === 'four', q = S[cur], story = q.e.save, say = s => { $('hint').hidden = false; $('hint').textContent = s; };
+  for (let i = 0; i < (four ? 4 : 1); i++) {
+    if (story) { const n = four ? i : 2; q.parts = []; q.v = {ph: 'cut', cut: n, t0: 0}; say(`${four ? `${i + 1} / 4 · ` : ''}${CUTS[n][0]}`); await wait(1100); }
+    const s = await snap(id); if (!s) { if (story) q.v = null; $('hint').hidden = true; busy = false; return; } got.push(s); if (four && !story) say(`${i + 1} / 4`); await wait(450);
+  }
+  if (story) q.v = null;
   $('hint').hidden = true; busy = false; $('shot').disabled = false;
   if (got.length === 1) add({blob: await jpg(got[0].c), th: thumb(got[0].c), name: 'photo.jpg'}); else { const it = {shots: got, booth: key, lucky, name: 'fourcut.jpg', th: thumb(got[0].c), tag: 'four'}; await strip(it); add(it); peek(it); }
 };
