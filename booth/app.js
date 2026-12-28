@@ -208,15 +208,15 @@ const LOST = ['저장 안 한 8시간', '계단 상세도 전부', '방금 고�
 // 조끼는 사람 윤곽 안에만 입히고, 원래 옷의 주름과 앞으로 내려온 머리카락을 살린다
 // 안전모 챙 앞 끝의 높이: 눈썹 위로 이마가 보이게
 const hatY = f => f.brow - f.h * .038;
-// 줄자와 망치, 그리고 모자 안쪽 옆면은 사람 뒤에
+// 줄자와 삼각자, 그리고 모자 안쪽 옆면은 사람 뒤에
 function divaBack(c, t, small) {
   const m = min(W, H), up = sin(t / 900) * m * .006, ox = A.x * W * .5, oy = -A.y * H * .5; shade(c, small ? 0 : 14, 7);
   sprite(c, 'tape', 0, W / 2 - min(W * .345, m * .52), H * .165 + up, m * .29, -.2 + sin(t / 1100) * .02);
-  sprite(c, 'hammer', 0, W / 2 + min(W * .385, m * .57), H * .345 - up, m * .42, -.57 + sin(t / 1000) * .02); shade(c, 0, 0);
+  sprite(c, 'ruler', 0, W / 2 + min(W * .375, m * .58), H * .355 - up, m * .42, .16 + sin(t / 1000) * .02); shade(c, 0, 0);
   for (const f of faces) if (f.hw) { const s = f.hw * HATS.dhat.photo * A.size * 800 / 762; c.save(); c.translate(f.hx + ox, f.hy + oy); c.rotate(f.hr); c.translate(0, hatY(f)); const g = c.createLinearGradient(0, 0, 0, s * .15); g.addColorStop(0, '#3d1524'); g.addColorStop(1, '#8c3f5b'); c.fillStyle = g; c.beginPath(); c.ellipse(0, s * .045, s * .43, s * .135, 0, 0, 7); c.fill(); c.restore(); }
 }
-// 삼각자는 가슴 앞 왼쪽
-function divaFront(c, t, small) { const m = min(W, H); shade(c, small ? 0 : 12, 6); sprite(c, 'ruler', 0, W / 2 - min(W * .225, m * .36), H * .785, m * .42, -.3 + sin(t / 1200) * .015); shade(c, 0, 0); }
+// 망치는 가슴 앞 왼쪽
+function divaFront(c, t, small) { const m = min(W, H); shade(c, small ? 0 : 12, 6); sprite(c, 'hammer', 0, W / 2 - min(W * .28, m * .43), H * .82, m * .4, -.42 + sin(t / 1200) * .015); shade(c, 0, 0); }
 const NOTE = [['다시 그려오세요', '교수님 안 돼요!! 저 졸업해요'], ['해치 빠졌다', '그건 그래픽이에요 교수님'], ['치수 다시', '이미 제출했어요…'], ['처음부터 다시', '저 이제 회사 가요']];
 function redoDraw(c, q, t, small) {
   const p = H > W, T = (q.t * 1000 + (small ? 1800 : 0)) / 1000 % 7.5, n = floor((q.t + (small ? 1.8 : 0)) / 7.5) % NOTE.length, [red, blue] = NOTE[n], w = p ? W * .86 : W * .62, h = w * .74, f = main(), x = W / 2 - w / 2, y = min(H - h * .98, max(f.y + f.h * .62, H * .5)) + sin(t / 800) * H * .003, R = '#df2a1e';
