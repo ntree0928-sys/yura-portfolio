@@ -8,12 +8,12 @@ const $ = i => document.getElementById(i), {PI, min, max, abs, hypot, random, fl
 const rr = (a, b) => a + random() * (b - a), pick = a => a[floor(random() * a.length)], clamp = (v, a, b) => max(a, min(b, v));
 
 // 소품 시트: [장 수, 한 장의 픽셀 크기]
-const SHEETS = {can26: [1, 251], can27: [1, 234], pool: [1, 468], flame: [1, 200], wing: [1, 1472], lambkin: [1, 553], note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], lamb: [1, 1056], tiara: [1, 900], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], ruler: [1, 640], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
+const SHEETS = {can26: [1, 251], can27: [1, 234], pool: [1, 468], flame: [1, 200], wing: [1, 1472], lambkin: [1, 553], note: [12, 320], coin: [6, 160], pouch: [5, 384], plan: [12, 512], tool: [4, 256], lamb: [1, 1056], helmet: [9, 512], model: [5, 512], stack: [1, 768], desk: [1, 768], clock: [1, 384], master: [5, 640], trophy: [2, 512], dhat: [1, 800], tape: [1, 640], hammer: [1, 640], ruler: [1, 640], arm: [4, 512], pen: [1, 512], laptop: [1, 768]};
 const HATS = {lamb: {wrap: 1}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {photo: 1.39}, cap: {ext: 2.25, off: .35, k: .5}};
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
-    name: 'Angel Sheep', tag: 'NEW', gate: 'Happy New Year with Angel Sheep', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lamb', 'tiara', 'can26', 'can27', 'pool', 'flame'],
+    name: 'Angel Sheep', tag: 'NEW', gate: 'Happy New Year with Angel Sheep', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lamb', 'can26', 'can27', 'pool', 'flame'],
     items: ['lucky money', 'true love', 'good sleep', 'dream job', 'glow up', 'travel', 'good news', 'sweet life', '777'], foot: 'Happy New Year with Angel Sheep',
     fx: [
       {name: 'angel', angel: 1, help: '어깨까지 나오게 조금 멀리서 찍으면 날개가 활짝 보여요'},
@@ -441,8 +441,6 @@ function merryBack(c, q, t, small) {
 }
 function merryFront(c, q, t, small) {
   merrySpin(q, t, small); const m = min(W, H), done = hasMask; c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,248,252,.2)'; c.fillRect(0, 0, W, H); c.restore();
-  // 티아라: 머리카락 꼭대기와 이마 사이에 얹는다
-  if (IMG.tiara) for (const f of faces) if (f.hw) { const w = f.hw * .94 * A.size, up = crown(f), yw = clamp(f.yaw, -.7, .7); c.save(); c.translate(f.tx + A.x * W * .5, f.ty - A.y * H * .5); c.rotate(f.hr); c.translate(-yw * f.w * .12, -up * .52); c.scale(1 - abs(yw) * .16, 1); c.shadowColor = 'rgba(40,25,30,.5)'; c.shadowBlur = small ? 0 : w * .02; c.shadowOffsetY = w * .014; c.drawImage(IMG.tiara, -w / 2, -w * 302 / 900, w, w * .4); c.restore(); }
   if (!done) { merryRing(c, q, false); for (const o of q.sheep) if (o.z < 0) merryLamb(c, o, small); }
   merryRing(c, q, true); for (const o of q.sheep) if (o.z >= 0) merryLamb(c, o, small);
   // 멈추면 오른쪽 위에 올해의 복
