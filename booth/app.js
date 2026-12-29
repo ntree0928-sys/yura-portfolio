@@ -397,16 +397,17 @@ function blowing(f, t) {
   const gap = t - BLOW.last, dt = min(.1, gap / 1000); BLOW.last = t; if (!f || f.lipW == null || gap > 700) { BLOW.seen = []; BLOW.on = BLOW.v = 0; if (!f || f.lipW == null) return 0; }
   // 입술을 둥글게 모을수록 커지는 값. 최근 5초 동안의 평소 얼굴 가운데 높은 쪽을 기준으로 삼아, 웃다가 돌아온 표정을 부는 것으로 보지 않는다
   const raw = f.lipH / max(.05, f.lipW); BLOW.v ||= raw; BLOW.v += (raw - BLOW.v) * min(1, dt * 14); const v = BLOW.v, b = BLOW.seen, z = b.map(o => o[1]).sort((p, q) => p - q), base = z.length ? z[floor((z.length - 1) * .75)] : v;
-  const ready = b.length > 8 && t - b[0][0] > 1300, yes = ready && v > max(base * 1.2, 1.1) && f.lipW < .45 && f.mouth < .1 && abs(f.yaw) < .45;
-  if (!yes && (!b.length || t - b[b.length - 1][0] > 90)) { b.push([t, v]); while (b.length && t - b[0][0] > 5000) b.shift(); }
-  BLOW.on = clamp(BLOW.on + (yes ? dt : -dt * 3), 0, .8); return BLOW.on > .35 ? 1 : 0;
+  // 입술을 확실히 오므렸으면(1.6 이상) 평소 얼굴과 비교하지 않고 바로 부는 것으로 본다
+  const ready = b.length > 8 && t - b[0][0] > 1300, yes = f.mouth < .1 && abs(f.yaw) < .55 && ((v > 1.6 && f.lipW < .46) || (ready && v > max(base * 1.2, 1.25) && f.lipW < .45));
+  if (!yes && v < 1.45 && (!b.length || t - b[b.length - 1][0] > 90)) { b.push([t, v]); while (b.length && t - b[0][0] > 5000) b.shift(); }
+  BLOW.on = clamp(BLOW.on + (yes ? dt : -dt * 1.5), 0, .8); return BLOW.on > .22 ? 1 : 0;
 }
 function candleDraw(c, q, t, small) {
   const m = min(W, H), f = faces[0], v = q.c ||= {b: 0, at: 0}, dt = clamp((t - (v.t || t - 16)) / 1000, .001, .1); v.t = t; const ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, seg = (s, a0, b0) => ez((s - a0) / (b0 - a0));
   // b 는 부는 정도, s 는 불꽃이 떠난 뒤 흐른 시간
   let s; if (q.cut4 != null) { v.b = q.cut4 === 1 ? .8 : 0; s = [-1, -1, .85, 9][q.cut4]; }
   else if (small) { const k = (t / 1000) % 10; v.b = k > 1.6 && k < 2.4 ? .8 : 0; s = k < 2.4 ? -1 : k - 2.4; }
-  else { const tap = rub || q.poke; if (!v.at) { const go = blowing(f, t); v.b = clamp(v.b + (go ? dt / .6 : -dt * 1.1), 0, 1); if (tap && !v.tap) v.b = 1; if (v.b >= 1) v.at = t; } else if (tap && !v.tap && t - v.at > 7000) v.at = v.b = 0; v.tap = !!rub; q.poke = false; s = v.at ? (t - v.at) / 1000 : -1; }
+  else { const tap = rub || q.poke; if (!v.at) { const go = blowing(f, t); v.b = clamp(v.b + (go ? dt / .45 : -dt * .8), 0, 1); if (tap && !v.tap) v.b = 1; if (v.b >= 1) v.at = t; } else if (tap && !v.tap && t - v.at > 7000) v.at = v.b = 0; v.tap = !!rub; q.poke = false; s = v.at ? (t - v.at) / 1000 : -1; }
   const u = small ? 1.5 : 1, hc = m * (small ? .38 : .43) * u, k0 = hc / 888, gap = m * (small ? .2 : .25) * u, by = H * (small ? .86 : .955), xA = W / 2 - gap, xB = W / 2 + gap, wy = by - hc + 6 * k0, wx = 3 * k0;
   const fly = seg(s, .05, 1.6), lit2 = s < 0 ? 0 : seg(s, 1.5, 2.05), melt = s < 0 ? 0 : seg(s, .35, 4), drop = hc * .8 * melt, away = s < 0 ? 0 : 1, fl = n => 1 + .035 * sin(t / 83 + n * 2) + .03 * sin(t / 131 + n * 5) + .02 * sin(t / 47 + n);
   // 날아가는 불꽃의 길: 살짝 떠올랐다가 2027 심지로 내려앉는다
