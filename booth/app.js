@@ -497,17 +497,18 @@ function plumes(c, q, t, small) {
   } c.restore(); q.pl = L.filter(o => o.y < H + m * .1);
 }
 // ---------- hug me: 발치에 선 아기 양. 두 손을 가슴 앞에 모으면 날개를 달고 품에 안긴다. 내 진짜 손은 양 위로 올라온다
-const [hm, hmx] = mk(405, 540), [hs, hsx] = mk(101, 135), [hc2, hcx] = mk(405, 540);
+const [hm, hmx] = mk(270, 360), [hc2, hcx] = mk(810, 1080);
 function overHands(c, L) {
-  const w2 = round(W / 2), h2 = round(H / 2); if (hm.width !== w2 || hm.height !== h2) { hm.width = hc2.width = w2; hm.height = hc2.height = h2; hs.width = round(W / 6); hs.height = round(H / 6); }
-  hmx.setTransform(.5, 0, 0, .5, 0, 0); hmx.clearRect(0, 0, W, H); hmx.lineCap = hmx.lineJoin = 'round'; hmx.strokeStyle = hmx.fillStyle = '#fff';
+  // 처음부터 작은 크기로 매끈하게 그린 뒤 키운다. 큰 그림을 줄이면 아이폰에서 가장자리가 톱니처럼 깨진다
+  const w3 = round(W / 3), h3 = round(H / 3); if (hm.width !== w3 || hm.height !== h3) { hm.width = w3; hm.height = h3; } if (hc2.width !== W || hc2.height !== H) { hc2.width = W; hc2.height = H; }
+  hmx.setTransform(w3 / W, 0, 0, h3 / H, 0, 0); hmx.clearRect(0, 0, W, H); hmx.lineCap = hmx.lineJoin = 'round'; hmx.strokeStyle = hmx.fillStyle = '#fff';
   for (const h of L) { const l = h.l, u = hypot(l[9][0] - l[0][0], l[9][1] - l[0][1]), pw = max(u, hypot(l[5][0] - l[17][0], l[5][1] - l[17][1]) * 1.1), line = (ps, w) => { hmx.lineWidth = w; hmx.beginPath(); ps.forEach((p, i) => hmx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); hmx.stroke(); };
-    hmx.beginPath(); [0, 1, 2, 5, 9, 13, 17].forEach((n, i) => hmx[i ? 'lineTo' : 'moveTo'](l[n][0], l[n][1])); hmx.closePath(); hmx.fill(); line([l[0], l[1], l[2], l[5], l[9], l[13], l[17], l[0]], pw * .22);
-    line([l[1], l[2], l[3], l[4]], pw * .23); for (const n of [5, 9, 13, 17]) line([l[n], l[n + 1], l[n + 2], l[n + 3]], pw * (n === 17 ? .17 : .2));
+    hmx.beginPath(); [0, 1, 2, 5, 9, 13, 17].forEach((n, i) => hmx[i ? 'lineTo' : 'moveTo'](l[n][0], l[n][1])); hmx.closePath(); hmx.fill(); line([l[0], l[1], l[2], l[5], l[9], l[13], l[17], l[0]], pw * .19);
+    line([l[1], l[2], l[3], l[4]], pw * .2); for (const n of [5, 9, 13, 17]) line([l[n], l[n + 1], l[n + 2], l[n + 3]], pw * (n === 17 ? .145 : .17));
     // 손목에서 소매까지: 양 밖으로 나갈 만큼 길게, 점점 굵게
     const ex = (l[0][0] - l[9][0]) / (u || 1), ey = (l[0][1] - l[9][1]) / (u || 1), at = (d, s) => [l[0][0] + ex * pw * d - ey * pw * s, l[0][1] + ey * pw * d + ex * pw * s]; line([at(-.1, 0), at(.4, 0)], pw * .56); hmx.beginPath(); [at(.1, -.3), at(.75, -.5), at(3.4, -.72), at(3.4, .72), at(.75, .5), at(.1, .3)].forEach((p, i) => hmx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); hmx.closePath(); hmx.fill(); }
-  // 줄였다 키워서 가장자리를 부드럽게 (사파리는 캔버스 필터가 없다)
-  hsx.globalCompositeOperation = 'copy'; hsx.imageSmoothingQuality = 'high'; hsx.drawImage(hm, 0, 0, hs.width, hs.height); hcx.globalCompositeOperation = 'copy'; hcx.imageSmoothingQuality = 'high'; hcx.drawImage(base, 0, 0, w2, h2); hcx.globalCompositeOperation = 'destination-in'; hcx.drawImage(hs, 0, 0, w2, h2); if (hasMask) hcx.drawImage(mc, 0, 0, w2, h2); c.drawImage(hc2, 0, 0, W, H);
+  hcx.globalCompositeOperation = 'copy'; hcx.drawImage(base, 0, 0); hcx.globalCompositeOperation = 'destination-in'; hcx.imageSmoothingEnabled = true; hcx.imageSmoothingQuality = 'high'; hcx.drawImage(hm, 0, 0, W, H);
+  if (hasMask) { ms.globalCompositeOperation = 'copy'; ms.imageSmoothingQuality = 'high'; ms.drawImage(mc, 0, 0, 144, 144); hcx.drawImage(mc2, 0, 0, W, H); } c.drawImage(hc2, 0, 0);
 }
 function hugDraw(c, q, t, small) {
   if (!IMG.hug || !IMG.lambkin) return; const m = min(W, H), f = main(), dt = clamp((t - (q.ht || t - 16)) / 1000, .001, .1), chin = f.y + f.h * .5; q.ht = t;
@@ -550,7 +551,7 @@ function lace(c, q, t, dt, small, side) {
     const k = min(1, dt / (o.s > .2 ? 30 : 4)); o.b = o.b.map((v, i) => v + (now[i] - v) * k);
   }
   if (see && (o.at -= dt) <= 0 && o.L.length < (small ? 12 : 70)) { o.at = rr(.07, .2) * (small ? 3 : 1); let x = 0, best = -1; for (let i = 0; i < 7; i++) { const n = rr(.02, .98) * W; let d = 1e9; for (const p of o.L) d = min(d, hypot(p.x - n, p.y + m * .03)); if (d > best) { best = d; x = n; } } const z = random(); o.L.push({x, y: -m * .04, s: m * (.017 + .036 * z * z * z) * (small ? 2.4 : 1), v: m * rr(.1, .17) * (.8 + .5 * z), p: random() * 7, w: rr(.8, 1.6), r: rr(-.5, .5)}); }
-  c.save(); c.shadowColor = 'rgba(70,50,70,.32)'; for (const p of o.L) { p.y += p.v * dt; p.x += cos(t / 1000 * p.w + p.p) * m * .018 * dt; c.save(); c.translate(p.x, p.y); c.rotate(p.r + sin(t / 1000 * p.w + p.p) * .35); c.scale(.78 + .22 * cos(t / 1000 * p.w * 1.3 + p.p), 1); c.shadowBlur = small ? 0 : p.s * .22; c.shadowOffsetY = p.s * .07; c.drawImage(IMG.heart, -p.s / 2, -p.s * 0.435, p.s, p.s * 0.869); c.restore(); } c.restore(); o.L = o.L.filter(p => p.y < H + m * .05);
+  c.save(); c.shadowColor = 'rgba(70,50,70,.32)'; for (const p of o.L) { p.y += p.v * dt; p.x += cos(t / 1000 * p.w + p.p) * m * .018 * dt; c.save(); c.globalAlpha = f ? clamp((hypot((p.x - f.x) / f.w, (p.y - f.y) / f.h) - p.s / f.w * .5 - .34) / .1, 0, 1) : 1; c.translate(p.x, p.y); c.rotate(p.r + sin(t / 1000 * p.w + p.p) * .35); c.scale(.78 + .22 * cos(t / 1000 * p.w * 1.3 + p.p), 1); c.shadowBlur = small ? 0 : p.s * .22; c.shadowOffsetY = p.s * .07; c.drawImage(IMG.heart, -p.s / 2, -p.s * 0.435, p.s, p.s * 0.869); c.restore(); } c.restore(); o.L = o.L.filter(p => p.y < H + m * .05);
 }
 // ---------- 회전목양: 날개 달린 양들이 나를 가운데 두고 돈다. 손가락으로 누르면 멈추고, 앞에 선 양이 올해의 복을 알려준다
 const PEARL = (() => { const [c, x] = mk(48, 48), g = x.createRadialGradient(18, 16, 1, 24, 24, 21); g.addColorStop(0, '#fff'); g.addColorStop(.35, '#fbf7f8'); g.addColorStop(.72, '#e2dbe6'); g.addColorStop(1, '#b3aabf'); x.fillStyle = g; x.beginPath(); x.arc(24, 24, 20, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.arc(17, 15, 4, 0, 7); x.fill(); return c; })();
