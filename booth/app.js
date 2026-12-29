@@ -25,7 +25,7 @@ const BOOTHS = {
     ]
   },
   arch: {
-    name: '건축과 생존', tag: 'NEW', gate: '마감까지 살아남기', bg: '#1d4fc4', accent: '#ffce1f', img: ['plan', 'tool', 'helmet', 'model', 'stack', 'desk', 'clock', 'master', 'trophy', 'dhat', 'tape', 'hammer', 'ruler', 'arm', 'pen', 'laptop'], back: 'plan', item: 'model', itemK: 2.7,
+    name: '건축과 생존', soon: 1, gate: '마감까지 살아남기', bg: '#1d4fc4', accent: '#ffce1f', img: ['plan', 'tool', 'helmet', 'model', 'stack', 'desk', 'clock', 'master', 'trophy', 'dhat', 'tape', 'hammer', 'ruler', 'arm', 'pen', 'laptop'], back: 'plan', item: 'model', itemK: 2.7,
     items: ['새벽 3시의 박공집', '어긋난 유리탑', '아치 파빌리온', '빙글빙글 계단탑', '루버 타워'], foot: '건축과 생존 기록 2027',
     fx: [
       {name: 'Ctrl+S 눌렀어?', save: 1, help: '깜짝 놀란 표정으로 찍어보세요. 네 컷으로 찍으면 4컷 만화가 돼요'},
@@ -51,8 +51,9 @@ function sprite(c, k, i, x, y, size, rot = 0) {
 }
 
 // ---------- 첫 화면 카드
-const cards = Object.entries(BOOTHS).map(([k, b]) => `<button class="card" data-go="${k}" style="--k:${b.bg}"><img src="img/thumb_${k}.jpg?3" alt="">${b.year ? `<i class="yr">${b.year}</i>` : ''}${b.tag ? `<b>${b.tag}</b>` : ''}<span class="pill">${b.name}</span></button>`);
-cards.push('<div class="card soon"><img src="img/soon.webp" alt=""><p>곧 열려요</p></div>'); $('grid').innerHTML = cards.join('');
+const soonCard = f => `<div class="card soon"><img src="img/${f}.webp" alt=""><p>곧 열려요</p></div>`; // soon: 1 을 지우면 다시 열린다
+const cards = Object.entries(BOOTHS).map(([k, b]) => b.soon ? soonCard('soon_' + k) : `<button class="card" data-go="${k}" style="--k:${b.bg}"><img src="img/thumb_${k}.jpg?3" alt="">${b.year ? `<i class="yr">${b.year}</i>` : ''}${b.tag ? `<b>${b.tag}</b>` : ''}<span class="pill">${b.name}</span></button>`);
+cards.push(soonCard('soon')); $('grid').innerHTML = cards.join('');
 
 // ---------- 추적 모델
 // 구글 MediaPipe 엔진과 모델. gzip 으로 줄여 담았다(확장자만 wasm). 못 풀면 원본을 받는다
@@ -875,7 +876,7 @@ for (const b of document.querySelectorAll('[data-home]')) b.onclick = () => {
   if (live && !gridOn) { if (busy) cancel = true; if (rec?.state === 'recording') stopRec(); toGrid(true); return; }
   history.replaceState(null, '', '#home'); route();
 };
-function route() { const k = location.hash.slice(1); if (BOOTHS[k]) open(k); else { stop(); show('home'); } }
+function route() { const k = location.hash.slice(1); if (BOOTHS[k] && !BOOTHS[k].soon) open(k); else { stop(); show('home'); } }
 addEventListener('hashchange', route);
 
 // ---------- 조절
