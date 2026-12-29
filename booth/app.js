@@ -18,7 +18,7 @@ const BOOTHS = {
     fx: [
       {name: 'angel', angel: 1, help: '어깨까지 나오게 조금 멀리서 찍으면 날개가 활짝 보여요'},
       {name: 'me core', me: 1, help: '갖고 싶은 단어에 손가락을 대 보세요. 2초 뒤에 나한테 와요'},
-      {name: 'angel sheep', hat: 'lamb', plume: 1, help: '하얀 깃털이 천천히 내려와요. 고개를 도리도리 흔들면 깃털이 포르르 날려요'},
+      {name: 'angel sheep', hat: 'lamb', plume: 1, help: '하얀 깃털이 천천히 내려와요. 고개를 도리도리 흔들면 깃털이 위에서 하늘하늘 쏟아져요'},
       {name: 'six seven', six: 1, help: '두 손바닥을 위로 펴고 번갈아 들어 보세요. 6이랑 7이 손에 올라타요'},
       {name: '회전목양', merry: 1, help: '빙글빙글 도는 양을 손가락으로 톡 누르면 멈추면서 올해의 복을 알려줘요. 화면을 눌러도 돼요'},
       {name: 'last candle', candle: 1, help: '입술을 오므리고 후~ 불어 보세요. 불꽃이 2027로 날아가요. 안 되면 화면을 톡!'}
@@ -430,14 +430,18 @@ function meDraw(c, q, t, small) {
   }); c.globalAlpha = 1;
   c.font = `200 ${zm}px ${TF}`; c.shadowBlur = small ? 0 : zm * .16; c.fillStyle = '#fff'; c.fillText('me', mx, y1); fairy(c, q, t, dt, spot, small); c.restore();
 }
-// ---------- 깃털: 하나씩 좌우로 흔들리며 천천히 내려온다. 고개를 흔들면 머리띠에서 포르르 흩날린다
+// ---------- 깃털: 하나씩 좌우로 흔들리며 천천히 내려온다. 고개를 흔들면 위에서 하나씩 쏟아진다
 function plumes(c, q, t, small) {
-  if (!IMG.feather) return; const m = min(W, H), dt = clamp((t - (q.pt || t - 16)) / 1000, .001, .1), L = q.pl ||= [], f = faces[0]; q.pt = t; const add = (x, y, vx, vy, s) => L.push({x, y, vx, vy, s, k: floor(random() * 3), p: random() * 7, r: rr(-.8, .8), w: rr(.85, 1.3), fl: random() < .5 ? -1 : 1, a: 0});
-  if (!q.pl0) { q.pl0 = 1; for (let i = 0; i < (small ? 4 : 7); i++) add(rr(.04, .96) * W, rr(-.05, .9) * H, 0, m * .05, m * rr(.055, .12) * (small ? 1.4 : 1)); }
-  q.pn = (q.pn || 0) - dt; if (q.pn <= 0 && L.length < (small ? 5 : 12)) { q.pn = rr(.6, 1.3); add(rr(.02, .98) * W, -m * .08, 0, m * .05, m * rr(.055, .13) * (small ? 1.4 : 1)); }
-  if (!small && f) { const s = abs(f.vx) > f.w * 1.6 ? f.vx > 0 ? 1 : -1 : 0; if (s && s !== q.ps && t - (q.pf || 0) < 700) q.pc = (q.pc || 0) + 1; else if (t - (q.pf || 0) > 700) q.pc = 0; if (s && s !== q.ps) { q.ps = s; q.pf = t; } if (q.pc >= 2 && t - (q.pb || 0) > 1100) { q.pb = t; q.pc = 0; for (let i = 0; i < 26; i++) { const an = -PI / 2 + rr(-1.25, 1.25), v = m * rr(.35, .95); add(f.tx + sin(an + PI / 2) * f.w * .75, f.ty + rr(-.1, .15) * f.h, cos(an) * v, sin(an) * v, m * rr(.045, .11)); } } }
+  if (!IMG.feather) return; const m = min(W, H), dt = clamp((t - (q.pt || t - 16)) / 1000, .001, .1), L = q.pl ||= [], f = faces[0], big = small ? 1.4 : 1; q.pt = t;
+  // 후보 자리 여러 곳 중 다른 깃털과 가장 먼 곳에 놓아 뭉치지 않게 한다
+  const add = (y, s, g) => { let x = 0, best = -1; for (let i = 0; i < 9; i++) { const n = rr(.03, .97) * W; let d = 1e9; for (const o of L) d = min(d, hypot(o.x - n, (o.y - y) * .8)); if (d > best) { best = d; x = n; } } L.push({x, y, vx: 0, vy: m * .06 * g, s, g, k: floor(random() * 3), p: random() * 7, r: rr(-1.1, 1.1), w: rr(.75, 1.35), sw: rr(.7, 1.35), fl: random() < .5 ? -1 : 1, a: 0}); };
+  if (!q.pl0) { q.pl0 = 1; for (let i = 0; i < (small ? 4 : 7); i++) add(rr(-.05, .9) * H, m * rr(.055, .12) * big, rr(.85, 1.2)); }
+  q.pn = (q.pn || 0) - dt; if (q.pn <= 0 && L.length < (small ? 5 : 12)) { q.pn = rr(.6, 1.3); add(-m * .08, m * rr(.055, .13) * big, rr(.85, 1.2)); }
+  // 도리도리: 약 3초에 걸쳐 화면 위 전체에서 크기와 빠르기가 다른 깃털이 하나씩 내려온다
+  if (!small && f) { const s = abs(f.vx) > f.w * 1.6 ? f.vx > 0 ? 1 : -1 : 0; if (s && s !== q.ps && t - (q.pf || 0) < 700) q.pc = (q.pc || 0) + 1; else if (t - (q.pf || 0) > 700) q.pc = 0; if (s && s !== q.ps) { q.ps = s; q.pf = t; } if (q.pc >= 2 && !(q.rain > 6)) { q.pc = 0; q.rain = 26; q.rn = 0; } }
+  if (q.rain > 0 && (q.rn -= dt) <= 0) { q.rain--; q.rn = rr(.04, .2); const s = rr(.04, .125); add(-m * rr(.05, .12), m * s, 1.5 + s * 7 + rr(0, .6)); }
   c.save(); c.shadowColor = 'rgba(70,65,95,.26)'; for (const o of L) {
-    o.a += dt; const sw = sin(t / 1000 * o.w * 1.5 + o.p); o.vx += (sw * m * .075 - o.vx) * min(1, dt * 2.2); o.vy += (m * (.062 + .03 * abs(sw)) - o.vy) * min(1, dt * 2.4); o.x += o.vx * dt; o.y += o.vy * dt;
+    o.a += dt; const sw = sin(t / 1000 * o.w * 1.5 + o.p); o.vx += (sw * m * .075 * o.sw * Math.sqrt(o.g) - o.vx) * min(1, dt * 2.2); o.vy += (m * (.062 + .03 * abs(sw)) * o.g - o.vy) * min(1, dt * 2.4); o.x += o.vx * dt; o.y += o.vy * dt;
     const near = f && hypot((o.x - f.x) / f.w, (o.y - f.y) / f.h) < .52; o.al = (o.al ?? (near ? .15 : 1)) + ((near ? .15 : 1) - (o.al ?? 1)) * min(1, dt * 5); c.globalAlpha = min(1, o.a * 2.5) * o.al * .96; c.save(); c.translate(o.x, o.y); c.rotate(o.r + sw * .55); c.scale(o.fl * (.72 + .28 * cos(t / 1000 * o.w + o.p)), 1); c.shadowBlur = small ? 0 : o.s * .1; c.shadowOffsetY = o.s * .04; c.drawImage(IMG.feather, o.k * 200, 0, 200, 200, -o.s / 2, -o.s / 2, o.s, o.s); c.restore();
   } c.restore(); q.pl = L.filter(o => o.y < H + m * .1);
 }
@@ -524,7 +528,15 @@ function lambs(c, t, small) {
     c.scale(-side, 1); c.shadowColor = 'rgba(80,80,110,.3)'; c.shadowBlur = small ? 0 : m * .014; c.shadowOffsetY = m * .004; c.drawImage(IMG.lambkin, -s / 2, -h * 671 / 700, s, h); c.restore();
   }
 }
+// 아주 약한 눈: 작고 흐린 눈송이가 천천히. 절반은 사람 뒤, 절반은 앞에서 내린다
+function snow(c, t, small, front) {
+  const m = min(W, H), f = faces[0], T = t / 1000; c.save(); for (let i = front ? 1 : 0; i < (small ? 24 : 52); i += 2) {
+    const d = DOTS[i], z = d.s / .044, y = ((d.y + T * (.026 + .034 * z) * d.v) % 1.08 - .04) * H, x = (((d.x + sin(T * .35 * d.v + d.p) * .018 + T * .003) % 1) + 1) % 1 * W, s = m * (.007 + .013 * z) * (small ? 2.2 : 1);
+    c.globalAlpha = (.42 + .34 * z) * (front && f && hypot((x - f.x) / f.w, (y - f.y) / f.h) < .56 ? .25 : 1); c.drawImage(DUST, x - s / 2, y - s / 2, s, s);
+  } c.restore();
+}
 function angelBack(c, t, small) {
+  snow(c, t, small, false);
   const m = min(W, H); for (const f of faces.length ? faces : [main()]) {
     const w = clamp(f.w * 5.5, m * 1.15, W * 1.5) * A.size, lift = W < H ? .4 : .2, k = w / 1472, x = f.x - sin(f.roll) * f.h * .8 + A.x * W * .5, y = f.y + f.h * .58 - A.y * H * .5, flap = sin(t / 1100) * .035;
     const g = c.createRadialGradient(x, y - f.h * .5, 0, x, y - f.h * .5, w * .55); g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -533,7 +545,7 @@ function angelBack(c, t, small) {
   }
 }
 function angelFront(c, t, small) {
-  lambs(c, t, small); dreamy(c, t, small);
+  if (!hasMask) snow(c, t, small, false); lambs(c, t, small); dreamy(c, t, small); snow(c, t, small, true);
 }
 // 뽀얀 빛과 흩어진 반짝임. angel 과 last candle 이 같이 쓴다
 function dreamy(c, t, small) {
@@ -877,6 +889,7 @@ for (const b of document.querySelectorAll('[data-home]')) b.onclick = () => {
   history.replaceState(null, '', '#home'); route();
 };
 function route() { const k = location.hash.slice(1); if (BOOTHS[k] && !BOOTHS[k].soon) open(k); else { stop(); show('home'); } }
+$('more').onclick = () => { location.hash = ''; };
 addEventListener('hashchange', route);
 
 // ---------- 조절
