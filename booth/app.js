@@ -52,7 +52,7 @@ function sprite(c, k, i, x, y, size, rot = 0) {
 
 // ---------- 첫 화면 카드
 const soonCard = f => `<div class="card soon"><img src="img/${f}.webp?3" alt=""><p>곧 열려요</p></div>`; // soon: 1 을 지우면 다시 열린다
-const cards = Object.entries(BOOTHS).map(([k, b]) => b.soon ? soonCard('soon_' + k) : `<button class="card" data-go="${k}" style="--k:${b.bg}"><img src="img/thumb_${k}.jpg?5" alt="">${b.year ? `<i class="yr">${b.year}</i>` : ''}${b.tag ? `<b>${b.tag}</b>` : ''}<span class="pill">${b.card || b.name}</span></button>`);
+const cards = Object.entries(BOOTHS).map(([k, b]) => b.soon ? soonCard('soon_' + k) : `<button class="card${b.year ? ' open' : ''}" data-go="${k}" style="--k:${b.bg}"><img src="img/thumb_${k}.jpg?6" alt="">${b.year ? `<i class="yr">${b.year}</i>` : ''}${b.tag ? `<b>${b.tag}</b>` : ''}<span class="pill">${b.card || b.name}</span></button>`);
 cards.push(soonCard('soon')); $('grid').innerHTML = cards.join('');
 
 // ---------- 추적 모델
