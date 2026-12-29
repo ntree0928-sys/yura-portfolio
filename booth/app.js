@@ -13,7 +13,7 @@ const HATS = {lamb: {wrap: 1}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {phot
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
-    name: 'Angel of Sheep 2027ver.', tag: 'NEW', year: '2027', gate: 'Happy New Year', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lamb', 'feather', 'spark', 'can26', 'can27', 'pool', 'flame'],
+    name: 'Angel of Sheep 2027ver.', card: 'Angel of Sheep', tag: 'NEW', year: '2027', gate: 'Happy New Year', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lamb', 'feather', 'spark', 'can26', 'can27', 'pool', 'flame'],
     items: ['lucky money', 'true love', 'good sleep', 'dream job', 'glow up', 'travel', 'good news', 'sweet life', '777'], foot: 'Happy New Year with Angel of Sheep',
     fx: [
       {name: 'angel', angel: 1, help: '어깨까지 나오게 조금 멀리서 찍으면 날개가 활짝 보여요'},
@@ -52,7 +52,7 @@ function sprite(c, k, i, x, y, size, rot = 0) {
 
 // ---------- 첫 화면 카드
 const soonCard = f => `<div class="card soon"><img src="img/${f}.webp?3" alt=""><p>곧 열려요</p></div>`; // soon: 1 을 지우면 다시 열린다
-const cards = Object.entries(BOOTHS).map(([k, b]) => b.soon ? soonCard('soon_' + k) : `<button class="card" data-go="${k}" style="--k:${b.bg}"><img src="img/thumb_${k}.jpg?4" alt="">${b.year ? `<i class="yr">${b.year}</i>` : ''}${b.tag ? `<b>${b.tag}</b>` : ''}<span class="pill">${b.name}</span></button>`);
+const cards = Object.entries(BOOTHS).map(([k, b]) => b.soon ? soonCard('soon_' + k) : `<button class="card" data-go="${k}" style="--k:${b.bg}"><img src="img/thumb_${k}.jpg?5" alt="">${b.year ? `<i class="yr">${b.year}</i>` : ''}${b.tag ? `<b>${b.tag}</b>` : ''}<span class="pill">${b.card || b.name}</span></button>`);
 cards.push(soonCard('soon')); $('grid').innerHTML = cards.join('');
 
 // ---------- 추적 모델
@@ -393,10 +393,10 @@ function candleDraw(c, q, t, small) {
   }
 }
 // ---------- me: 시계처럼 둘러선 비전보드. 손가락이 닿은 단어만 2027 올해의 색(Aqua Splash)이 된다
-const WISH = [['angel era', .05], ['glow up', .046], ['pure heart', .042], ['sweet dreams', .038], ['inner peace', .038], ['soft life', .046], ['blessed', .052], ['good sleep', .04], ['dream job', .044], ['self love', .042], ['clear skin', .042], ['lucky girl', .042]], AQUA = [133, 206, 209], WHITE = [255, 255, 255];
+const WISH = [['pure heart', .042], ['sweet dreams', .042], ['soft life', .042], ['good sleep', .042], ['glow up', .042], ['dream job', .042], ['blessed', .042], ['angel era', .042]], AQUA = [133, 206, 209], WHITE = [255, 255, 255];
 function wishBoxes(c, small) {
   const m = min(W, H), k = small ? 1.3 : 1.14, tall = W < H, rx = tall ? W * .4 : H * .56, ry = H * (small ? .29 : .365), cy0 = H * (small ? .5 : .53);
-  return WISH.map(([s, z0], i) => { const z = m * z0 * k, an = i * PI / 6; c.font = `300 ${z}px ${TF}`; const hw = c.measureText(s).width / 2, pad = m * .025; return {s, z, hw, x: clamp(W / 2 + sin(an) * rx, hw + pad, W - hw - pad), y: cy0 - cos(an) * ry}; });
+  return WISH.map(([s, z0], i) => { const z = m * z0 * k, an = (i + .5) * PI / 4; c.font = `300 ${z}px ${TF}`; const hw = c.measureText(s).width / 2, pad = m * .025; return {s, z, hw, x: clamp(W / 2 + sin(an) * rx, hw + pad, W - hw - pad), y: cy0 - cos(an) * ry}; });
 }
 function wishAt(L, x, y) { let b = -1, bd = 1e9; const m = min(W, H); L.forEach((o, i) => { const dx = max(0, abs(x - o.x) - o.hw), dy = max(0, abs(y - o.y) - o.z * .5), d = hypot(dx, dy); if (d < m * .035 && d < bd) { bd = d; b = i; } }); return b; }
 // 투명한 날개가 달린 작은 빛의 요정이 단어 사이를 날아다닌다. 머문 단어가 올해의 색으로 물들고, 손으로 고르면 그리로 간다
@@ -418,7 +418,7 @@ function fairy(c, q, t, dt, spot, small) {
 }
 function meDraw(c, q, t, small) {
   const m = min(W, H), f = main(); c.save(); c.textBaseline = 'middle'; c.textAlign = 'center'; const L = wishBoxes(c, small); q.mix ||= L.map(() => 0); q.fly ||= L.map(() => 0); const dt = clamp((t - (q.meT || t - 16)) / 1000, .001, .12); q.meT = t;
-  const pick0 = q.pick; if (small) q.pick = floor(t / 4200) % 12; else { for (const h of hands) if (h.l && t - h.seen < 60) { const n = wishAt(L, ...h.l[8]); if (n >= 0) { q.pick = n; break; } } if (rub) { const n = wishAt(L, rub.x, rub.y); if (n >= 0) q.pick = n; } }
+  const pick0 = q.pick; if (small) q.pick = floor(t / 4200) % WISH.length; else { for (const h of hands) if (h.l && t - h.seen < 60) { const n = wishAt(L, ...h.l[8]); if (n >= 0) { q.pick = n; break; } } if (rub) { const n = wishAt(L, rub.x, rub.y); if (n >= 0) q.pick = n; } }
   if (q.pick !== pick0) q.at = t;
   // 고른 단어는 2초 뒤 me 아래로 날아와 크게 머문다. 다른 단어를 고르면 제자리로 돌아간다
   let top = 0; const go = q.pick != null && t - q.at > (small ? 1300 : 2000); L.forEach((o, i) => { const to = go && q.pick === i ? 1 : 0; q.fly[i] = clamp(q.fly[i] + (to ? 1 : -1) * dt / .85, 0, 1); top = max(top, q.fly[i]); });
@@ -426,7 +426,7 @@ function meDraw(c, q, t, small) {
   const spot = []; c.shadowColor = 'rgba(70,40,65,.38)';
   L.map((o, i) => i).sort((p, r) => q.fly[p] - q.fly[r]).forEach(i => {
     const o = L[i], v = q.mix[i] += ((q.pick === i || q.pick == null && q.on === i ? 1 : 0) - q.mix[i]) * (small ? .6 : .28), k = ez(q.fly[i]); let z = o.z * (1 + .16 * v); if (k > 0) { c.font = `200 100px ${TF}`; const big = min(m * (small ? .13 : .118), W * .8 / c.measureText(o.s).width * 100); z += (big - z) * k; }
-    const x = o.x + (mx - o.x) * k, y = o.y + (y1 + m * (small ? .13 : .105) - o.y) * k; c.font = `${k > .4 ? 200 : 300} ${z}px ${TF}`; const hw = c.measureText(o.s).width / 2; c.shadowBlur = small ? 0 : z * .24; c.fillStyle = `rgb(${WHITE.map((n, p) => round(n + (AQUA[p] - n) * v))})`; c.globalAlpha = max(k, 1 - ez(top) * (i > 3 && i < 9 ? 1 : .4)); { const X = clamp(x, hw + m * .02, W - hw - m * .02); c.fillText(o.s, X, y); spot[i] = [X + (mx + zm * 1.75 - X) * k, y - z * .42 + (y1 + zm * .36 - y + z * .42) * k]; }
+    const x = o.x + (mx - o.x) * k, y = o.y + (y1 + m * (small ? .13 : .105) - o.y) * k; c.font = `${k > .4 ? 200 : 300} ${z}px ${TF}`; const hw = c.measureText(o.s).width / 2; c.shadowBlur = small ? 0 : z * .24; c.fillStyle = `rgb(${WHITE.map((n, p) => round(n + (AQUA[p] - n) * v))})`; c.globalAlpha = max(k, 1 - ez(top) * (o.y > H * .55 ? 1 : .4)); { const X = clamp(x, hw + m * .02, W - hw - m * .02); c.fillText(o.s, X, y); spot[i] = [X + (mx + zm * 1.75 - X) * k, y - z * .42 + (y1 + zm * .36 - y + z * .42) * k]; }
   }); c.globalAlpha = 1;
   c.font = `200 ${zm}px ${TF}`; c.shadowBlur = small ? 0 : zm * .16; c.fillStyle = '#fff'; c.fillText('me', mx, y1); fairy(c, q, t, dt, spot, small); c.restore();
 }
@@ -518,7 +518,7 @@ const GLINT = (() => { const [c, x] = mk(96, 96); x.translate(48, 48); const g =
 const DOTS = Array.from({length: 64}, (_, i) => ({x: (i * .754877 + .13) % 1, y: (i * .569840 + .41) % 1, s: .014 + .03 * Math.pow((i * .381966) % 1, 2.2), p: i * 2.4, v: .7 + (i * .618) % 1 * .9}));
 // 양쪽 아래에 한 마리씩, 발끝까지 화면 안에. 같은 박자로 천천히 떠 있다
 function lambs(c, t, small) {
-  const m = min(W, H); for (const [side, k] of [[-1, .4], [1, .32]]) {
+  const m = min(W, H); for (const [side, k] of [[-1, .34], [1, .27]]) {
     const s = m * k * (small ? 1.1 : 1), h = s * 700 / 553, x = W / 2 + side * (W / 2 - s * .5 - m * (small ? -.02 : .012)), y = H * (small ? .8 : 1) - m * (side > 0 ? .05 : .03) - (sin(t / 1500) + 1) * m * .008; c.save(); c.translate(x, y);
     c.save(); c.scale(1, .17); const g = c.createRadialGradient(0, 0, 0, 0, 0, s * .62); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(.6, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * .62, 0, 7); c.fill(); c.restore();
     c.scale(-side, 1); c.shadowColor = 'rgba(80,80,110,.3)'; c.shadowBlur = small ? 0 : m * .014; c.shadowOffsetY = m * .004; c.drawImage(IMG.lambkin, -s / 2, -h * 671 / 700, s, h); c.restore();
@@ -538,7 +538,7 @@ function angelFront(c, t, small) {
 // 뽀얀 빛과 흩어진 반짝임. angel 과 last candle 이 같이 쓴다
 function dreamy(c, t, small) {
   const m = min(W, H), f = faces[0]; c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,250,255,.2)'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
-  DOTS.forEach((d, i) => { if (small && i % 3) return; const x = d.x * W, y = d.y * H, al = Math.pow(max(0, sin(t / 620 * d.v + d.p)), 1.4); if (al < .03 || f && hypot((x - f.x) / f.w, (y - f.y) / f.h) < .56) return; const s = m * d.s * (small ? 3.2 : 2) * (.75 + .25 * al); c.globalAlpha = al; c.drawImage(GLINT, x - s / 2, y - s / 2, s, s); }); c.restore();
+  DOTS.forEach((d, i) => { if (i % 6) return; const x = d.x * W, y = d.y * H, al = Math.pow(max(0, sin(t / 620 * d.v + d.p)), 1.4); if (al < .03 || f && hypot((x - f.x) / f.w, (y - f.y) / f.h) < .56) return; const s = m * d.s * (small ? 5 : 3.4) * (.75 + .25 * al); c.globalAlpha = al * .8; spark(c, i % 8, x, y, s); }); c.restore();
 }
 function step(q, dt, t, small) {
   const e = q.e, f = main(); q.t += dt; if (e.pink) pinkStep(q, t, small); if (e.save) saveStep(q, t, small);
