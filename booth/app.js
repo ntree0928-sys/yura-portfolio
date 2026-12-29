@@ -13,15 +13,14 @@ const HATS = {lamb: {wrap: 1}, lambcap: {hood: 1}, helmet: {ext: 2.05, off: .45,
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
-    name: 'Angel of Sheep 2027ver.', card: 'Angel of Sheep', tag: 'NEW', year: '2027', gate: 'Happy New Year', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lambcap', 'lambie', 'hug', 'feather', 'spark', 'can26', 'can27', 'pool', 'flame'],
+    name: 'Angel of Sheep 2027ver.', card: 'Angel of Sheep', tag: 'NEW', year: '2027', gate: 'Happy New Year', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lambcap', 'lambie', 'hug', 'hopper', 'feather', 'spark', 'can26', 'can27', 'pool', 'flame'],
     items: ['lucky money', 'true love', 'good sleep', 'dream job', 'glow up', 'travel', 'good news', 'sweet life', '777'], foot: 'Happy New Year with Angel of Sheep',
     fx: [
-      {name: 'angel', angel: 1, help: '어깨까지 나오게 조금 멀리서 찍으면 날개가 활짝 보여요'},
+      {name: 'angel', angel: 1, hug: 1, help: '두 손을 가슴 앞에 모으면 아기 양이 품에 안겨요. 안 되면 화면을 톡! 조금 멀리서 찍으면 날개가 활짝 보여요'},
       {name: 'me core', me: 1, help: '갖고 싶은 단어에 손가락을 대 보세요. 요정이 날아와 곁에 머물러요'},
       {name: 'angel sheep', hat: 'lambcap', plume: 1, help: '하얀 깃털이 천천히 내려와요. 고개를 도리도리 흔들면 깃털이 위에서 하늘하늘 쏟아져요'},
-      {name: 'six seven', six: 1, help: '두 손바닥을 위로 펴고 번갈아 들어 보세요. 6이랑 7이 손에 올라타요'},
+      {name: 'six seven', six: 1, help: '두 손바닥을 위로 펴고 번갈아 들어 보세요. 6이랑 7이 손에 올라타고 아기 양이 건너다녀요'},
       {name: '회전목양', merry: 1, help: '빙글빙글 도는 양을 손가락으로 톡 누르면 멈추면서 올해의 복을 알려줘요. 화면을 눌러도 돼요'},
-      {name: 'hug me', hug: 1, help: '양을 안듯이 두 손을 가슴 앞에 모아 보세요. 날개 달린 아기 양이 품에 안겨요. 안 되면 화면을 톡!'},
       {name: 'last candle', candle: 1, help: '입술을 오므리고 후~ 불어 보세요. 불꽃이 2027로 날아가요. 안 되면 화면을 톡!'}
     ]
   },
@@ -447,7 +446,7 @@ function plumes(c, q, t, small) {
     const near = f && hypot((o.x - f.x) / f.w, (o.y - f.y) / f.h) < .52; o.al = (o.al ?? (near ? .15 : 1)) + ((near ? .15 : 1) - (o.al ?? 1)) * min(1, dt * 5); c.globalAlpha = min(1, o.a * 2.5) * o.al * .96; c.save(); c.translate(o.x, o.y); c.rotate(o.r + sw * .55); c.scale(o.fl * (.72 + .28 * cos(t / 1000 * o.w + o.p)), 1); c.shadowBlur = small ? 0 : o.s * .1; c.shadowOffsetY = o.s * .04; c.drawImage(IMG.feather, o.k * 200, 0, 200, 200, -o.s / 2, -o.s / 2, o.s, o.s); c.restore();
   } c.restore(); q.pl = L.filter(o => o.y < H + m * .1);
 }
-// ---------- hug me: 발치에 선 아기 양. 두 손을 가슴 앞에 모으면 날개를 달고 품에 안긴다. 내 진짜 손은 양 위로 올라온다
+// ---------- angel 의 양: 발치에 선 아기 양. 두 손을 가슴 앞에 모으면 날개를 달고 품에 안긴다. 내 진짜 손은 양 위로 올라온다
 const [hm, hmx] = mk(405, 540), [hs, hsx] = mk(101, 135), [hc2, hcx] = mk(405, 540);
 function overHands(c, L) {
   const w2 = round(W / 2), h2 = round(H / 2); if (hm.width !== w2 || hm.height !== h2) { hm.width = hc2.width = w2; hm.height = hc2.height = h2; hs.width = round(W / 6); hs.height = round(H / 6); }
@@ -553,19 +552,21 @@ function sixDraw(c, q, t, small) {
   puffs(c, q, P, t, dt, w, small);
   const put = (d, x, y, col, r = 0) => { c.save(); c.translate(x, y); c.rotate(r); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `200 ${fz}px ${TF}`; c.shadowColor = 'rgba(30,40,50,.36)'; c.shadowBlur = small ? 0 : fz * .13; c.fillStyle = col; c.fillText(d, 0, h / 2); c.restore(); };
   const lean = (P[0].y - P[1].y) / H * .3; ['2', '0', '2'].forEach((d, i) => put(d, x0 + step1 * i + w * .1, by, '#fff')); put('6', P[0].x, P[0].y, '#fff', lean); put('7', P[1].x, P[1].y, '#85ced1', lean);
+  hopLamb(c, q, P, h, t, small);
+}
+// 아기 양이 6 과 7 의 머리 위를 폴짝폴짝 건너다닌다. 손이 움직이면 발밑의 숫자를 따라간다
+function hopLamb(c, q, P, h, t, small) {
+  if (!IMG.hopper) return; const m = min(W, H), s = m * (small ? .3 : .215), o = q.hop ||= {i: 0, k: 1, rest: 0, d: 1, t}, dt = clamp((t - o.t) / 1000, .001, .1), top = p => p.y - h * .5 + m * .004; o.t = t;
+  if (o.k >= 1) { o.rest += dt; if (o.rest > .38) { o.rest = 0; o.k = 0; o.i = 1 - o.i; } } else o.k = min(1, o.k + dt / .72);
+  const A0 = P[1 - o.i], B0 = P[o.i], k = o.k, air = k < 1, dir = P[1].x >= P[0].x === (o.i === 1) ? 1 : -1, x = A0.x + (B0.x - A0.x) * (k * k * (3 - 2 * k) * .35 + k * .65), arc = max(m * .13, abs(top(A0) - top(B0)) * .35), y = top(A0) + (top(B0) - top(A0)) * k - 4 * k * (1 - k) * arc;
+  // 뛰기 전에 몸을 낮추고, 내려앉으며 살짝 눌렸다 편다. 앉아 있을 때 다음 갈 쪽으로 돌아선다
+  const want = air ? dir : -dir, sit = air ? 0 : o.rest < .14 ? sin(o.rest / .14 * PI) * .13 : o.rest > .26 ? (o.rest - .26) / .12 * .12 : 0, st = air ? sin(k * PI) * .05 : 0; if (air || o.rest > .16) o.d += (want - o.d) * min(1, dt * 16);
+  const d = abs(o.d) < .3 ? (o.d < 0 ? -.3 : .3) : o.d; c.save(); c.translate(clamp(x, s * .45, W - s * .45), max(y, s * 1.02)); c.scale(d, 1); c.rotate(air ? -.3 * cos(k * PI) : 0); c.scale(1 + sit * .7 - st, 1 - sit + st); c.shadowColor = 'rgba(40,45,60,.34)'; c.shadowBlur = small ? 0 : m * .014; c.shadowOffsetY = m * .005; c.drawImage(IMG.hopper, -s / 2, -s * .985, s, s * IMG.hopper.height / IMG.hopper.width); c.restore();
 }
 // ---------- angel: 등 뒤 깃털 날개, 뛰노는 아기 양, 하얀 반짝이
 const GLINT = (() => { const [c, x] = mk(96, 96); x.translate(48, 48); const g = x.createRadialGradient(0, 0, 0, 0, 0, 46); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(.35, 'rgba(255,250,255,.18)'); g.addColorStop(1, 'rgba(255,250,255,0)'); x.fillStyle = g; x.fillRect(-48, -48, 96, 96); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, r = i % 2 ? 5 : 44; x[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r); } x.fill(); return c; })();
 // 고르게 흩어진 자리 (황금비 수열)
 const DOTS = Array.from({length: 64}, (_, i) => ({x: (i * .754877 + .13) % 1, y: (i * .569840 + .41) % 1, s: .014 + .03 * Math.pow((i * .381966) % 1, 2.2), p: i * 2.4, v: .7 + (i * .618) % 1 * .9}));
-// 양쪽 아래에 한 마리씩, 발끝까지 화면 안에. 같은 박자로 천천히 떠 있다
-function lambs(c, t, small) {
-  const m = min(W, H); for (const [side, k] of [[-1, .34], [1, .27]]) {
-    const s = m * k * (small ? 1.1 : 1), h = s * 700 / 553, x = W / 2 + side * (W / 2 - s * .5 - m * (small ? -.02 : .012)), y = H * (small ? .8 : 1) - m * (side > 0 ? .05 : .03) - (sin(t / 1500) + 1) * m * .008; c.save(); c.translate(x, y);
-    c.save(); c.scale(1, .17); const g = c.createRadialGradient(0, 0, 0, 0, 0, s * .62); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(.6, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * .62, 0, 7); c.fill(); c.restore();
-    c.scale(-side, 1); c.shadowColor = 'rgba(80,80,110,.3)'; c.shadowBlur = small ? 0 : m * .014; c.shadowOffsetY = m * .004; c.drawImage(IMG.lambkin, -s / 2, -h * 671 / 700, s, h); c.restore();
-  }
-}
 // 아주 약한 눈: 작고 흐린 눈송이가 천천히. 절반은 사람 뒤, 절반은 앞에서 내린다
 function snow(c, t, small, front) {
   const m = min(W, H), f = faces[0], T = t / 1000; c.save(); for (let i = front ? 1 : 0; i < (small ? 24 : 52); i += 2) {
@@ -583,7 +584,7 @@ function angelBack(c, t, small) {
   }
 }
 function angelFront(c, t, small) {
-  if (!hasMask) snow(c, t, small, false); lambs(c, t, small); dreamy(c, t, small); snow(c, t, small, true);
+  if (!hasMask) snow(c, t, small, false); dreamy(c, t, small); snow(c, t, small, true);
 }
 // 뽀얀 빛과 흩어진 반짝임. angel 과 last candle 이 같이 쓴다
 function dreamy(c, t, small) {
