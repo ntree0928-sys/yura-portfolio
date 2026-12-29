@@ -1084,8 +1084,8 @@ function card(c, X, Y, w, item) {
   c.translate(860, 520); c.rotate(-.16); c.strokeStyle = c.fillStyle = arch ? '#d4231c' : '#4aa3a9'; c.lineWidth = 6; c.globalAlpha = .88; c.beginPath(); c.roundRect(-56, -56, 112, 112, 14); c.stroke(); c.textAlign = 'center'; c.font = `200 42px ${DF}`; c.fillText(arch ? '생존' : '복복', 0, -20); c.fillText(arch ? '확인' : '복복', 0, 26); c.restore(); return h;
 }
 async function strip(it) {
-  // 새해 부스: 네 장을 얇은 선으로만 나눠 붙이고, 아이디는 오른쪽 아래에 한 번
-  if (it.booth !== 'arch') { const w = it.shots[0].c.width, h = it.shots[0].c.height, g = max(4, round(min(w, h) * .009)), [c, x] = mk(w * 2 + g, h * 2 + g); x.fillStyle = '#3f4147'; x.fillRect(0, 0, c.width, c.height); it.shots.forEach((s, i) => x.drawImage(s.c, (i % 2) * (w + g), floor(i / 2) * (h + g))); const z = min(c.width, c.height) * .026; x.font = `300 ${z}px ${TF}`; x.textAlign = 'right'; x.textBaseline = 'alphabetic'; x.fillStyle = 'rgba(255,255,255,.92)'; x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = z * .3; x.fillText('@atinypocket', c.width - z * 1.1, c.height - z * 1.1); it.blob = await jpg(c); return; }
+  // 새해 부스: 네 장을 틈 없이 붙이고, 아이디는 오른쪽 아래에 한 번
+  if (it.booth !== 'arch') { const w = it.shots[0].c.width, h = it.shots[0].c.height, [c, x] = mk(w * 2, h * 2); it.shots.forEach((s, i) => x.drawImage(s.c, (i % 2) * w, floor(i / 2) * h)); const z = min(c.width, c.height) * .026; x.font = `300 ${z}px ${TF}`; x.textAlign = 'right'; x.textBaseline = 'alphabetic'; x.fillStyle = 'rgba(255,255,255,.92)'; x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = z * .3; x.fillText('@atinypocket', c.width - z * 1.1, c.height - z * 1.1); it.blob = await jpg(c); return; }
   await Promise.all([document.fonts.load(`800 40px "Pretendard Variable"`, '건축과생존 새해복수령증면허 많이받으세요기록 성명종류보유모형조건 ' + $('name').value)]).catch(() => {});
   const w0 = it.shots[0].c.width, h0 = it.shots[0].c.height, P = 40, G = 20, FW = 1080, cw = (FW - P * 2 - G) / 2, ch = cw * h0 / w0, cardH = (FW - P * 2) * .6, [c, x] = mk(FW, round(P + ch * 2 + G * 2 + cardH + 104)), Z = BOOTHS[it.booth];
   x.fillStyle = Z.bg; x.fillRect(0, 0, c.width, c.height);
