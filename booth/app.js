@@ -107,7 +107,7 @@ function waiting(step, title, sub) { waitStep = step; clearTimeout(slowT); const
 const cv = $('cv'), cx = cv.getContext('2d');
 function mk(w, h, o) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', o)]; }
 let live = false, W = 810, H = 1080, B, key, src, isPhoto = false, stream, run = 0, busy = false, S = [], cur = 0, gridOn = true, mode = 'one';
-const A = {flash: .6, grain: .5, beauty: .45, size: 1, x: 0, y: 0, zoom: 1.25};
+const A = {flash: .6, grain: 0, beauty: .38, size: 1, x: 0, y: 0, zoom: 1.25};
 const [base, bx] = mk(W, H), [person, px] = mk(W, H), [det, dx] = mk(480, 360), [sc, sx] = mk(256, 256), [mc, mx] = mk(256, 256), [bp, bpx] = mk(270, 360, {willReadFrequently: true});
 const [mc2, ms] = mk(144, 144); // 윤곽 계단을 부드럽게
 const MASK = new Float32Array(65536), mimg = mx.createImageData(256, 256); mimg.data.fill(255);
@@ -122,7 +122,14 @@ function size(portrait) {
   const k = 480 / max(W, H), z = 400 / max(W, H); det.width = bp.width = round(W * k); det.height = bp.height = round(H * k); $('stage').style.setProperty('--ar', W / H);
   for (const o of document.querySelectorAll('#turn button')) { o.setAttribute('aria-pressed', (o.dataset.t === 'p') === tall); o.disabled = AR === '1:1'; } for (const o of document.querySelectorAll('#ratio button')) { const [x, y] = o.dataset.r.split(':'); o.textContent = tall ? y + ':' + x : x + ':' + y; }
   for (const c of document.querySelectorAll('.tile canvas')) { c.width = round(W * z); c.height = round(H * z); }
+  fitTiles();
 }
+// 고르는 화면의 칸도 고른 비율 그대로. 가장 크게 들어가는 줄 수를 찾는다
+function fitTiles() {
+  const n = $('tiles').children.length, cw = $('view').clientWidth - 16, ch = $('view').clientHeight - 16, ar = W / H, g = 6; if (!n || cw < 50) return; let best = [0, 1]; for (let k = 1; k <= n; k++) { const rows = Math.ceil(n / k), w = min((cw - g * (k - 1)) / k, (ch - g * (rows - 1)) / rows * ar) * (n % k ? .94 : 1); if (w > best[0]) best = [w, k]; }
+  const [, k] = best, rows = Math.ceil(n / k), w = floor(min((cw - g * (k - 1)) / k, (ch - g * (rows - 1)) / rows * ar)), s = $('tiles').style; s.setProperty('--tw', w + 'px'); s.setProperty('--th', floor(w / ar) + 'px'); s.maxWidth = k * w + g * (k - 1) + 1 + 'px'; $('tiles').classList.toggle('tiny', w < 135);
+}
+addEventListener('resize', () => { if (B) fitTiles(); });
 for (const b of document.querySelectorAll('#ratio button')) b.onclick = () => {
   if (busy || rec?.state === 'recording' || b.dataset.r === AR) return; AR = b.dataset.r; for (const o of document.querySelectorAll('#ratio button')) o.setAttribute('aria-pressed', o === b);
   size(tall); const g = gridOn; reset(); toGrid(g);
@@ -393,7 +400,7 @@ function candleDraw(c, q, t, small) {
   // 2026 이 다 녹으면 2027 이 내 앞, 가슴 높이까지 살짝 커지며 다가온다
   const near = s < 0 ? 0 : (x => x * x * x * (x * (x * 6 - 15) + 10))(clamp((s - 4) / 2.1, 0, 1)), F = f || main(), wT = clamp(F.y + F.h * .5 + F.h * .36, H * .5, H * .7), low = clamp((F.y + F.h * .86 - H * .7) / (H * .1), 0, 1), xT = clamp(F.x + (F.x > W / 2 ? -1 : 1) * F.w * .95 * low, W * .12, W * .88), e0 = s < 0 || v.nx == null ? 1 : min(1, dt * 4); v.nx = (v.nx ?? xT) + (xT - (v.nx ?? xT)) * e0; v.ny = (v.ny ?? wT) + (wT - (v.ny ?? wT)) * e0;
   const zT = clamp((H * .9 - v.ny) / (hc * .55), 1.12, 1.6), Z = 1 + (zT - 1) * near, xN = xB + (v.nx - xB) * near, yN = by + (v.ny + (by - wy) * zT - by) * near;
-  c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,250,255,.2)'; c.fillRect(0, 0, W, H);
+  c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,250,255,.05)'; c.fillRect(0, 0, W, H);
   const lx = s < 0 ? xA : fx + (v.nx - fx) * near, ly = s < 0 ? wy : fy + (v.ny - fy) * near, p = (.8 + .25 * lit2) * fl(1), R = m * (.62 + .02 * sin(t / 150)), g0 = c.createRadialGradient(lx, ly, 0, lx, ly, R); g0.addColorStop(0, `rgba(255,232,208,${.34 * p})`); g0.addColorStop(.35, `rgba(255,236,220,${.13 * p})`); g0.addColorStop(1, 'rgba(255,206,170,0)'); c.globalCompositeOperation = 'screen'; c.fillStyle = g0; c.fillRect(0, 0, W, H);
   const g1 = c.createRadialGradient(lx, ly - m * .15, 0, lx, ly - m * .15, R * 1.3); g1.addColorStop(0, `rgba(255,236,212,${.5 * p})`); g1.addColorStop(1, 'rgba(255,226,196,0)'); c.globalCompositeOperation = 'soft-light'; c.fillStyle = g1; c.fillRect(0, 0, W, H); c.restore();
   // 초는 움직이지 않는다. 숫자는 작게 새긴 듯이, 켜진 2027 은 올해의 색으로
@@ -513,7 +520,7 @@ function hugDraw(c, q, t, small) {
 }
 // ---------- little lamb: 옆에 선 아기 양이랑 한 장. 바라봐 주면 좋아서 폴짝거린다
 function petDraw(c, q, t, small) {
-  if (!IMG.lambie) return; const m = min(W, H), f = main(), dt = clamp((t - (q.ht || t - 16)) / 1000, .001, .1), s = m * (small ? .56 : .5) * A.size, h = s * IMG.lambie.height / IMG.lambie.width, x = W - s * .56 + A.x * W * .5, y = H * (small ? .86 : 1) - m * .012 - A.y * H * .5; q.ht = t;
+  if (!IMG.lambie) return; const m = min(W, H), f = main(), dt = clamp((t - (q.ht || t - 16)) / 1000, .001, .1), s = m * (small ? .56 : .5) * (W > H ? .8 : 1) * A.size, h = s * IMG.lambie.height / IMG.lambie.width, x = W - s * .56 + A.x * W * .5, y = H * (small ? .86 : 1) - m * .012 - A.y * H * .5; q.ht = t;
   const j = t < (q.lk?.until || 0) ? 1 : 0; q.joy = (q.joy || 0) + (j - (q.joy || 0)) * min(1, dt * 4); const up = Math.pow(abs(sin(t / 230)), 1.3) * m * .022 * q.joy, br = 1 + .008 * sin(t / 620) - .02 * q.joy * (1 - abs(sin(t / 230)));
   c.save(); c.translate(x - s * .04, y - m * .006); c.scale(1, .13); const g = c.createRadialGradient(0, 0, 0, 0, 0, s * .52); g.addColorStop(0, 'rgba(50,40,45,.34)'); g.addColorStop(1, 'rgba(50,40,45,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * .52, 0, 7); c.fill(); c.restore();
   c.save(); c.translate(x, y - up); c.rotate(sin(t / 1300) * .008); c.scale(1, br); c.shadowColor = 'rgba(50,40,50,.28)'; c.shadowBlur = small ? 0 : m * .016; c.shadowOffsetY = m * .004; c.drawImage(IMG.lambie, -s / 2, -h, s, h); c.restore();
@@ -557,10 +564,10 @@ function merryLamb(c, o, small) {
   c.translate(o.x, o.y - s * .03); c.scale(d, 1); c.shadowColor = 'rgba(80,75,110,.32)'; c.shadowBlur = small ? 0 : s * .08; c.shadowOffsetY = s * .03; c.drawImage(IMG.lambkin, -s / 2, -s * 671 / 553, s, s * 700 / 553); c.restore();
 }
 function merryBack(c, q, t, small) {
-  merrySpin(q, t, small); c.fillStyle = 'rgba(255,252,253,.12)'; c.fillRect(0, 0, W, H); snow(c, t, small, false); merryRing(c, q, false); for (const o of q.sheep) if (o.z < 0) merryLamb(c, o, small);
+  merrySpin(q, t, small); snow(c, t, small, false); merryRing(c, q, false); for (const o of q.sheep) if (o.z < 0) merryLamb(c, o, small);
 }
 function merryFront(c, q, t, small) {
-  merrySpin(q, t, small); const m = min(W, H), done = hasMask; c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,248,252,.2)'; c.fillRect(0, 0, W, H); c.restore();
+  merrySpin(q, t, small); const m = min(W, H), done = hasMask; c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,248,252,.05)'; c.fillRect(0, 0, W, H); c.restore();
   if (!done) { merryRing(c, q, false); for (const o of q.sheep) if (o.z < 0) merryLamb(c, o, small); }
   if (!done) snow(c, t, small, false); merryRing(c, q, true); for (const o of q.sheep) if (o.z >= 0) merryLamb(c, o, small); snow(c, t, small, true);
   // 멈춘 양의 머리 위로 올해의 복이 작게 떠오른다
@@ -585,7 +592,7 @@ function puffs(c, q, P, t, dt, w, small) {
 function sixDraw(c, q, t, small) {
   const m = min(W, H), h = m * .15, fz = h / .72, w = fz * .62, by = H * (small ? .6 : .75), bob = Math.tanh(sin(t / 1000 * PI / .95) * 2.6), x0 = W / 2 - min(W * .425, m * .62), step1 = w * 1.0;
   // 해에서 오는 따뜻한 빛을 사람에게도 살짝
-  c.save(); c.globalCompositeOperation = 'soft-light'; const g = c.createLinearGradient(0, 0, W, H * .5); g.addColorStop(0, 'rgba(255,240,244,.26)'); g.addColorStop(1, 'rgba(190,226,228,.05)'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
+  c.save(); c.globalCompositeOperation = 'soft-light'; const g = c.createLinearGradient(0, 0, W, H * .5); g.addColorStop(0, 'rgba(255,240,244,.08)'); g.addColorStop(1, 'rgba(190,226,228,.03)'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
   const P = q.six ||= [0, 1].map(i => ({x: i ? W / 2 + min(W * .33, m * .5) : x0 + step1 * 3.05, y: by, vx: 0, vy: 0, seen: -1e9, m: null})), home = [x0 + step1 * 3.05, W / 2 + min(W * .33, m * .5)], dt = clamp((t - (q.sixT || t - 16)) / 1000, .001, .25); q.sixT = t;
   const ease = k => 1 - Math.pow(1 - k, dt * 60), lim = y => clamp(y, h * .52, H - h * .52);
   // 방금 본 손만 쓰고, 한 손이 두 번 잡히면 하나로 친다
@@ -652,7 +659,7 @@ function angelFront(c, q, t, small) {
 }
 // 뽀얀 빛과 흩어진 반짝임. angel 과 last candle 이 같이 쓴다
 function dreamy(c, t, small) {
-  const m = min(W, H), f = faces[0]; c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,250,255,.2)'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
+  const m = min(W, H), f = faces[0]; c.save(); c.globalCompositeOperation = 'soft-light'; c.fillStyle = 'rgba(255,250,255,.05)'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
   DOTS.forEach((d, i) => { if (i % 6) return; const x = d.x * W, y = d.y * H, al = Math.pow(max(0, sin(t / 620 * d.v + d.p)), 1.4); if (al < .03 || f && hypot((x - f.x) / f.w, (y - f.y) / f.h) < .56) return; const s = m * d.s * (small ? 5 : 3.4) * (.75 + .25 * al); c.globalAlpha = al * .8; spark(c, i % 8, x, y, s); }); c.restore();
 }
 function step(q, dt, t, small) {
@@ -957,7 +964,7 @@ function open(k) {
   size(innerHeight > innerWidth); reset(); tuneReset(); toGrid(true); $('gate').hidden = false; gateMsg(flag() === k ? '카메라가 허용됐어요. 한 번만 더 눌러 주세요' : ''); flag('');
   tray(); show('booth'); getFiles().catch(() => {}); imgReady(k).catch(() => {}); if (wantCam) { wantCam = false; $('cam').onclick(); }
 }
-function toGrid(g) { gridOn = g; $('tiles').hidden = !g; $('stage').hidden = g; $('flip').setAttribute('aria-pressed', g); $('help').hidden = true; [...$('tiles').children].forEach((x, i) => x.toggleAttribute('data-on', i === cur)); const e = B.fx[cur]; $('again').hidden = g || !e.pink; wallBtn(); $('hint').hidden = g || !e.help; $('hint').textContent = e.help || ''; clearTimeout(toGrid.t); toGrid.t = setTimeout(() => { $('hint').hidden = true; }, 4500); }
+function toGrid(g) { gridOn = g; $('tiles').hidden = !g; $('stage').hidden = g; fitTiles(); $('flip').setAttribute('aria-pressed', g); $('help').hidden = true; [...$('tiles').children].forEach((x, i) => x.toggleAttribute('data-on', i === cur)); const e = B.fx[cur]; $('again').hidden = g || !e.pink; wallBtn(); $('hint').hidden = g || !e.help; $('hint').textContent = e.help || ''; clearTimeout(toGrid.t); toGrid.t = setTimeout(() => { $('hint').hidden = true; }, 4500); }
 function choose(i) { cur = i; S[i] = fresh(B.fx[i]); toGrid(false); }
 $('tiles').onclick = e => { const d = e.target.dataset; if (d.q) { const s = B.fx[d.q].help, h = $('help'); h.hidden = !h.hidden && h.dataset.s === s; h.dataset.s = s; h.textContent = s; } else if (d.i && live) choose(+d.i); };
 { const at = e => { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H}; }; cv.style.touchAction = 'none'; cv.onpointerdown = e => { if (S[cur]?.e.pink || S[cur]?.e.save || S[cur]?.e.me || S[cur]?.e.candle || S[cur]?.e.hug || S[cur]?.e.merry) { rub = at(e); S[cur].poke = true; cv.setPointerCapture(e.pointerId); } }; cv.onpointermove = e => { if (rub) Object.assign(rub, at(e)); }; cv.onpointerup = cv.onpointercancel = () => { rub = null; }; }
@@ -985,7 +992,7 @@ async function begin(getSrc, photo) {
 $('cam').onclick = () => begin(async () => {
   if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('', 'NotAllowedError');
   flag(key); const ask = v => navigator.mediaDevices.getUserMedia({audio: false, video: v});
-  try { stream = await ask({facingMode: 'user', width: {ideal: 1280}, height: {ideal: 960}}); } catch (e) { if (e.name !== 'OverconstrainedError') throw e; stream = await ask(true); }
+  try { stream = await ask({facingMode: 'user', width: {ideal: 1920}, height: {ideal: 1440}}); } catch (e) { if (e.name !== 'OverconstrainedError') throw e; stream = await ask(true); }
   const v = $('vid') || document.body.appendChild(Object.assign(document.createElement('video'), {id: 'vid'})); v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';
   for (const a of ['playsinline', 'muted', 'autoplay']) v.setAttribute(a, ''); v.muted = true; v.srcObject = stream; v.play().catch(() => {});
   for (let i = 0; i < 80 && !(v.videoWidth && v.readyState > 1); i++) await wait(100); if (!v.videoWidth) throw new DOMException('', 'TimeoutError'); return v;
