@@ -785,7 +785,7 @@ function sleepy(c, q, t, small) {
     else for (let i = 0; i < 3; i++) { const v = ((t / 2400) + i / 3) % 1; c.globalAlpha = sin(v * PI); c.fillStyle = '#fff'; c.font = `900 ${u * (.8 + v * 1.1)}px ${DF}`; c.textAlign = 'center'; c.fillText('Z', f.x + f.w * (.5 + v * .28) + sin(v * 7) * u * .3, f.ty + f.h * .1 - v * f.h * .42); } c.globalAlpha = 1;
   }
 }
-const mark = (c, e = {}) => { c.font = `300 ${H * .017}px ${TF}`; if (e.redo || e.arms) return; const mid = e.master || e.night || e.tape; c.textAlign = mid ? 'center' : 'right'; c.textBaseline = 'alphabetic'; c.fillStyle = e.say ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.85)'; c.fillText("Yura's Photo Booth", mid ? W * .46 : W - H * .018, H - H * .018); };
+const mark = (c, e = {}) => { c.font = `300 ${H * .017}px ${TF}`; if (e.redo || e.arms) return; const mid = e.master || e.night || e.tape; c.textAlign = mid ? 'center' : 'right'; c.textBaseline = 'alphabetic'; c.fillStyle = e.say ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.85)'; c.fillText("@atinypocket", mid ? W * .46 : W - H * .018, H - H * .018); };
 // 배경을 바꾼 효과에서 사람 자리를 옮긴다. 거장: 왼쪽으로 작게, 안전: 글자 자리만큼 아래로
 function pose(q, e) {
   const f = main(), p = H > W, k = e.master ? (p ? .8 : .86) : 1, dx = e.master && WALL.length ? W * .5 - f.x * k : e.master ? min(0, W * (p ? .31 : .35) - f.x * k) : 0, dy = e.master ? H * (1 - k) : clamp(H * (p ? .56 : .6) - f.y, 0, H * .2);
