@@ -13,10 +13,10 @@ const HATS = {lamb: {wrap: 1}, lambcap: {hood: 1}, helmet: {ext: 2.05, off: .45,
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
-    name: 'Angel of Sheep 2027ver.', card: 'Angel of Sheep', tag: 'NEW', year: '2027', gate: 'Happy New Year', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lambcap', 'lambie', 'hug', 'hopper', 'feather', 'spark', 'can26', 'can27', 'pool', 'flame'],
+    name: 'Angel of Sheep 2027ver.', card: 'Angel of Sheep', tag: 'NEW', year: '2027', gate: 'Happy New Year', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lambcap', 'lambie', 'hug', 'hopper', 'heart', 'feather', 'spark', 'can26', 'can27', 'pool', 'flame'],
     items: ['lucky money', 'true love', 'good sleep', 'dream job', 'glow up', 'travel', 'good news', 'sweet life', '777'], foot: 'Happy New Year with Angel of Sheep',
     fx: [
-      {name: 'angel', angel: 1, hug: 1, help: '두 손을 가슴 앞에 모으면 아기 양이 품에 안겨요. 안 되면 화면을 톡! 조금 멀리서 찍으면 날개가 활짝 보여요'},
+      {name: 'angel', angel: 1, hug: 1, help: '아기 양을 바라보면 하트가 내려와요. 두 손을 가슴 앞에 모으면 품에 안겨요. 안 되면 화면을 톡!'},
       {name: 'me core', me: 1, help: '갖고 싶은 단어에 손가락을 대 보세요. 요정이 날아와 곁에 머물러요'},
       {name: 'angel sheep', hat: 'lambcap', plume: 1, help: '하얀 깃털이 천천히 내려와요. 고개를 도리도리 흔들면 깃털이 위에서 하늘하늘 쏟아져요'},
       {name: 'six seven', six: 1, help: '두 손바닥을 위로 펴고 번갈아 들어 보세요. 6이랑 7이 손에 올라타고 아기 양이 건너다녀요'},
@@ -123,11 +123,16 @@ function fit(l) {
   const a = l[127], b = l[356], dx = (b.x - a.x) * W, dy = (b.y - a.y) * H, r = Math.atan2(dy, dx), x = (a.x + b.x) / 2 * W, y = (a.y + b.y) / 2 * H, down = i => (l[i].y * H - y) * cos(r) - (l[i].x * W - x) * sin(r);
   return {hw: hypot(dx, dy, (b.z - a.z) * W), hx: x, hy: y, hr: r, lid: min(...[159, 158, 160, 386, 385, 387].map(down)), brow: (down(105) + down(334)) / 2};
 }
+// 어디를 보는지: 코끝의 높이(고개 숙임), 눈동자의 좌우, 눈꺼풀이 내려온 정도
+function gaze(l) {
+  const q = i => [l[i].x * W, l[i].y * H], [a, b, c, n] = [33, 263, 152, 1].map(q), ux = b[0] - a[0], uy = b[1] - a[1], u = hypot(ux, uy) || 1, mx0 = (a[0] + b[0]) / 2, my0 = (a[1] + b[1]) / 2, down = p => ((p[1] - my0) * ux - (p[0] - mx0) * uy) / u, eye = (o, i, up, lo, ir) => { const [e, g, k, j] = [o, i, up, lo].map(q), w = hypot(g[0] - e[0], g[1] - e[1]) || 1, z = l[ir] ? q(ir) : [(e[0] + g[0]) / 2, 0]; return [(z[0] - (e[0] + g[0]) / 2) / w, hypot(k[0] - j[0], k[1] - j[1]) / w]; }, L = eye(33, 133, 159, 145, 468), R = eye(263, 362, 386, 374, 473);
+  return {pit: down(n) / (down(c) || 1), iris: (L[0] + R[0]) / 2, open: (L[1] + R[1]) / 2};
+}
 function trackFace(t) {
   const fr = face.detectForVideo(det, t).faceLandmarks.map(l => {
     const p = i => [l[i].x * W, l[i].y * H], a = p(234), b = p(454), top = p(10), chin = p(152), nose = p(1);
     const w = hypot(b[0] - a[0], b[1] - a[1]), h = hypot(chin[0] - top[0], chin[1] - top[1]);
-    return {x: (top[0] + chin[0]) / 2, y: (top[1] + chin[1]) / 2, tx: top[0], ty: top[1], w: max(w, h * .68), h, roll: Math.atan2(chin[0] - top[0], chin[1] - top[1]) * -1, yaw: ((nose[0] - a[0]) / ((b[0] - a[0]) || 1) - .5) * 1.9, seen: t, vx: 0, vy: 0, ...fit(l), mouth: hypot(p(13)[0] - p(14)[0], p(13)[1] - p(14)[1]) / (h || 1), lipW: hypot(p(61)[0] - p(291)[0], p(61)[1] - p(291)[1]) / (hypot(p(33)[0] - p(263)[0], p(33)[1] - p(263)[1]) || 1), lipH: hypot(p(0)[0] - p(17)[0], p(0)[1] - p(17)[1]) / (hypot(p(61)[0] - p(291)[0], p(61)[1] - p(291)[1]) || 1),
+    return {x: (top[0] + chin[0]) / 2, y: (top[1] + chin[1]) / 2, tx: top[0], ty: top[1], w: max(w, h * .68), h, roll: Math.atan2(chin[0] - top[0], chin[1] - top[1]) * -1, yaw: ((nose[0] - a[0]) / ((b[0] - a[0]) || 1) - .5) * 1.9, seen: t, vx: 0, vy: 0, ...fit(l), ...gaze(l), mouth: hypot(p(13)[0] - p(14)[0], p(13)[1] - p(14)[1]) / (h || 1), lipW: hypot(p(61)[0] - p(291)[0], p(61)[1] - p(291)[1]) / (hypot(p(33)[0] - p(263)[0], p(33)[1] - p(263)[1]) || 1), lipH: hypot(p(0)[0] - p(17)[0], p(0)[1] - p(17)[1]) / (hypot(p(61)[0] - p(291)[0], p(61)[1] - p(291)[1]) || 1),
       geo: [OVAL.map(p), LIPS.map(p), ...BROWS.map(b => b.map(p)), p(50), p(280), p(117), p(346), p(48), p(278), p(132), p(361), p(172), p(397), p(6), p(9), p(199), p(195), p(198), p(420)],
       eyes: [[[33, 246, 161, 160, 159, 158, 157, 173, 133], [33, 7, 163, 144, 145, 153, 154, 155, 133], 105], [[362, 398, 384, 385, 386, 387, 388, 466, 263], [362, 382, 381, 380, 374, 373, 390, 249, 263], 334]].map(([u, l, br]) => ({up: u.map(p), lo: l.map(p), brow: p(br)}))};
   });
@@ -478,7 +483,19 @@ function hugDraw(c, q, t, small) {
   }
   // 안기는 순간 작은 빛이 흩어진다
   if (on && k > .3 && k < .8) for (let i = 0; i < (small ? 1 : 4) && L.length < 90; i++) { const big = random() < .3; L.push({x: q.gx + rr(-.5, .5) * w1, y: q.gy - rr(-.1, .7) * h1, vx: rr(-.06, .06) * m, vy: rr(-.1, .02) * m, s: big ? m * rr(.04, .1) : m * rr(.007, .015), k: big ? floor(random() * 8) : -1, p: random() * 7, w: rr(90, 190), a: 0, l: rr(.8, 1.8)}); }
-  q.hd = mist(c, L, t, dt, m * .04);
+  q.hd = mist(c, L, t, dt, m * .04); lace(c, q, t, dt, small, on ? 0 : x0 > f.x ? 1 : -1);
+}
+// 아기 양을 바라보면 아주 작은 레이스 하트가 위에서 하나씩 내려온다. side: 서 있으면 양이 있는 쪽, 안고 있으면 0(아래)
+function lace(c, q, t, dt, small, side) {
+  if (!IMG.heart) return; const m = min(W, H), f = faces[0], o = q.lk ||= {n: 0, s: 0, at: 0, L: []}; let see = small ? t % 7000 > 1500 : isPhoto;
+  if (!small && !isPhoto && f && f.pit != null) {
+    const now = [f.yaw, f.iris, f.pit, f.open]; if (!o.b || o.n < .6) { o.b = o.b ? o.b.map((v, i) => v + (now[i] - v) * .2) : now; o.n += dt; }
+    const [dy, di, dp, dn] = now.map((v, i) => v - o.b[i]), c1 = (v, k) => clamp(v / k, -.4, 1.2), sc = side ? c1(dy * side, .17) + c1(di * side, .11) + c1(dp, .075) + min(.5, c1(-dn, .13)) : c1(dp, .06) + min(.7, c1(-dn, .1)) + .3 * abs(c1(dy, .2)); o.s = clamp(o.s + (sc > .95 || side && f.yaw * side > .34 ? dt / .25 : -dt / .5), 0, 1); see = o.s > .6;
+    // 평소 자세를 천천히 익힌다. 바라보는 동안에는 거의 멈춘다
+    const k = min(1, dt / (o.s > .2 ? 30 : 4)); o.b = o.b.map((v, i) => v + (now[i] - v) * k);
+  }
+  if (see && (o.at -= dt) <= 0 && o.L.length < (small ? 12 : 70)) { o.at = rr(.07, .2) * (small ? 3 : 1); let x = 0, best = -1; for (let i = 0; i < 7; i++) { const n = rr(.02, .98) * W; let d = 1e9; for (const p of o.L) d = min(d, hypot(p.x - n, p.y + m * .03)); if (d > best) { best = d; x = n; } } const z = random(); o.L.push({x, y: -m * .04, s: m * (.017 + .036 * z * z * z) * (small ? 2.4 : 1), v: m * rr(.1, .17) * (.8 + .5 * z), p: random() * 7, w: rr(.8, 1.6), r: rr(-.5, .5)}); }
+  c.save(); c.shadowColor = 'rgba(70,50,70,.32)'; for (const p of o.L) { p.y += p.v * dt; p.x += cos(t / 1000 * p.w + p.p) * m * .018 * dt; c.save(); c.translate(p.x, p.y); c.rotate(p.r + sin(t / 1000 * p.w + p.p) * .35); c.scale(.78 + .22 * cos(t / 1000 * p.w * 1.3 + p.p), 1); c.shadowBlur = small ? 0 : p.s * .22; c.shadowOffsetY = p.s * .07; c.drawImage(IMG.heart, -p.s / 2, -p.s * 0.435, p.s, p.s * 0.869); c.restore(); } c.restore(); o.L = o.L.filter(p => p.y < H + m * .05);
 }
 // ---------- 회전목양: 날개 달린 양들이 나를 가운데 두고 돈다. 손가락으로 누르면 멈추고, 앞에 선 양이 올해의 복을 알려준다
 const PEARL = (() => { const [c, x] = mk(48, 48), g = x.createRadialGradient(18, 16, 1, 24, 24, 21); g.addColorStop(0, '#fff'); g.addColorStop(.35, '#fbf7f8'); g.addColorStop(.72, '#e2dbe6'); g.addColorStop(1, '#b3aabf'); x.fillStyle = g; x.beginPath(); x.arc(24, 24, 20, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.arc(17, 15, 4, 0, 7); x.fill(); return c; })();
