@@ -22,7 +22,7 @@ const BOOTHS = {
       {name: 'six seven', six: 1, help: '두 손바닥을 위로 펴고 번갈아 들어 보세요. 6이랑 7이 손에 올라타고 아기 양이 건너다녀요'},
       {name: '회전목양', merry: 1, help: '빙글빙글 도는 양을 손가락으로 톡 누르면 멈추면서 올해의 복을 알려줘요. 화면을 눌러도 돼요'},
       {name: 'little lamb', pet: 1, help: '아기 양이랑 같이 찍어요. 고개를 돌려 양을 바라보면 작은 레이스 하트가 내려와요'},
-      {name: 'hug me', hug: 1, help: '두 손을 가슴 앞에 모으면 날개 달린 아기 양이 품에 안겨요. 안 되면 화면을 톡!'},
+      {name: 'hug me', hug: 1, help: '양을 안듯이 두 손을 가슴 앞에 모아 보세요. 아기 양이 품에 폭 안겨요. 안 되면 화면을 톡!'},
       {name: 'last candle', candle: 1, help: '입술을 오므리고 후~ 불어 보세요. 불꽃이 2027로 날아가요. 안 되면 화면을 톡!'}
     ]
   },
@@ -125,10 +125,24 @@ function size(portrait) {
   fitTiles();
 }
 // 고르는 화면의 칸도 고른 비율 그대로. 가장 크게 들어가는 줄 수를 찾는다
+// 폰에서는 네 개씩 옆으로 넘긴다
+let pages = 1; const PER = 4, pageAt = () => pages < 2 ? 0 : $('tiles').scrollLeft / $('tiles').clientWidth;
+function dots() { const n = round(pageAt()); [...$('dots').children].forEach((o, i) => o.toggleAttribute('data-on', i === n)); }
+const seen = () => { const p = pageAt(), L = []; for (let i = 0; i < S.length; i++) if (pages < 2 || abs(floor(i / PER) - p) < .97) L.push(i); return L; };
 function fitTiles() {
-  const n = $('tiles').children.length, cw = $('view').clientWidth - 16, ch = $('view').clientHeight - 16, ar = W / H, g = 6; if (!n || cw < 50) return; let best = [0, 1]; for (let k = 1; k <= n; k++) { const rows = Math.ceil(n / k), w = min((cw - g * (k - 1)) / k, (ch - g * (rows - 1)) / rows * ar) * (n % k ? .94 : 1); if (w > best[0]) best = [w, k]; }
-  const [, k] = best, rows = Math.ceil(n / k), w = floor(min((cw - g * (k - 1)) / k, (ch - g * (rows - 1)) / rows * ar)), s = $('tiles').style; s.setProperty('--tw', w + 'px'); s.setProperty('--th', floor(w / ar) + 'px'); s.maxWidth = k * w + g * (k - 1) + 1 + 'px'; $('tiles').classList.toggle('tiny', w < 135);
+  const T = $('tiles'), K = [...T.children], n = K.length, cw = $('view').clientWidth, ch = $('view').clientHeight, ar = W / H, g = 6, was = pages; if (!n || cw < 50) return;
+  pages = cw < 600 && n > 6 ? Math.ceil(n / PER) : 1; T.classList.toggle('paged', pages > 1); $('dots').hidden = pages < 2 || !gridOn;
+  if (pages > 1) {
+    const h0 = ch - 34, w = floor(min((cw - 16 - g) / 2, (h0 - 8 - g) / 2 * ar)), h = floor(w / ar), ox = (cw - w * 2 - g) / 2, oy = 8 + max(0, (h0 - 8 - h * 2 - g) / 2);
+    T.style.maxWidth = ''; T.style.setProperty('--tw', w + 'px'); T.style.setProperty('--th', h + 'px'); T.style.setProperty('--end', cw * pages - 1 + 'px'); T.style.setProperty('--ox', ox + 'px'); T.classList.toggle('tiny', w < 110);
+    K.forEach((o, i) => { const q = i % PER; o.style.left = floor(i / PER) * cw + ox + (q % 2) * (w + g) + 'px'; o.style.top = oy + floor(q / 2) * (h + g) + 'px'; o.toggleAttribute('data-first', !q); });
+    if ($('dots').children.length !== pages) $('dots').replaceChildren(...Array.from({length: pages}, (_, i) => { const d = document.createElement('button'); d.setAttribute('aria-label', `${i + 1}/${pages}`); d.onclick = () => T.scrollTo({left: i * T.clientWidth, behavior: 'smooth'}); return d; }));
+    dots(); return;
+  }
+  const vw = cw - 16, vh = ch - 16; let best = [0, 1]; for (let k = 1; k <= n; k++) { const rows = Math.ceil(n / k), w = min((vw - g * (k - 1)) / k, (vh - g * (rows - 1)) / rows * ar) * (n % k ? .94 : 1); if (w > best[0]) best = [w, k]; }
+  const [, k] = best, rows = Math.ceil(n / k), w = floor(min((vw - g * (k - 1)) / k, (vh - g * (rows - 1)) / rows * ar)), s = T.style; s.setProperty('--tw', w + 'px'); s.setProperty('--th', floor(w / ar) + 'px'); s.maxWidth = k * w + g * (k - 1) + 1 + 'px'; T.classList.toggle('tiny', w < 135);
 }
+$('tiles').addEventListener('scroll', dots, {passive: true});
 addEventListener('resize', () => { if (B) fitTiles(); });
 for (const b of document.querySelectorAll('#ratio button')) b.onclick = () => {
   if (busy || rec?.state === 'recording' || b.dataset.r === AR) return; AR = b.dataset.r; for (const o of document.querySelectorAll('#ratio button')) o.setAttribute('aria-pressed', o === b);
@@ -448,7 +462,7 @@ function fairy(c, q, t, dt, spot, small) {
   const m = min(W, H), s = m * (small ? .24 : .16), l = q.elf ||= {i: 0, from: 0, k: 1, rest: 0, L: [], run: 0};
   if (l.k >= 1) { q.on = l.i; l.rest += dt; const to = q.pick != null ? q.pick : l.rest > 1.8 ? (l.i + 1) % spot.length : l.i; if (to !== l.i) { l.from = l.i; l.i = to; l.k = 0; l.rest = 0; q.on = null; } } else l.k = min(1, l.k + dt / 1.15);
   const A0 = spot[l.from], B0 = spot[l.i], e = l.k * l.k * (3 - 2 * l.k), dx = B0[0] - A0[0], dy = B0[1] - A0[1], d = hypot(dx, dy) || 1, arc = sin(l.k * PI), out = min(m * .1, d * .4), sw = sin(l.k * PI * 2) * out * .35;
-  let x = clamp(A0[0] + dx * e + dy / d * (arc * out + sw) + sin(t / 610) * m * .009 + (l.hold = (l.hold || 0) + ((q.pick != null && l.k >= 1 ? 1 : 0) - (l.hold || 0)) * min(1, dt * 2)) * sin(t / 900) * m * .05, s * .6, W - s * .6), y = A0[1] + dy * e - dx / d * (arc * out + sw) - s * .62 + sin(t / 430) * m * .008; if (faces[0]) { const f = faces[0], ex = f.w * .62 + s * .3, ey = f.h * .62 + s * .3, ox = (x - f.x) / ex, oy = (y - f.y) / ey, o = hypot(ox, oy); if (o < 1) { const n = 1 / max(.25, o); x = clamp(f.x + (abs(ox) < .05 ? .05 : ox) * n * ex, s * .5, W - s * .5); y = f.y + oy * n * ey; } } l.sx = l.sx == null ? x : l.sx + (x - l.sx) * min(1, dt * 9); l.sy = l.sy == null ? y : l.sy + (y - l.sy) * min(1, dt * 9); x = l.sx; y = l.sy; const vx = l.x == null ? 0 : (x - l.x) / dt, vy = l.y == null ? 0 : (y - l.y) / dt; l.run += hypot(vx, vy) * dt + dt * m * .02;
+  let x = clamp(A0[0] + dx * e + dy / d * (arc * out + sw) + sin(t / 610) * m * .009 + (l.hold = (l.hold || 0) + ((q.pick != null && l.k >= 1 ? 1 : 0) - (l.hold || 0)) * min(1, dt * 2)) * sin(t / 900) * m * .05, s * .6, W - s * .6), y = A0[1] + dy * e - dx / d * (arc * out + sw) - s * .62 + sin(t / 430) * m * .008; if (faces[0]) { const f = faces[0], ex = f.w * .62 + s * .3, ey = f.h * .62 + s * .3, ox = (x - f.x) / ex, oy = (y - f.y) / ey, o = hypot(ox, oy); if (o < 1) { const n = 1 / max(.25, o); x = clamp(f.x + (abs(ox) < .05 ? .05 : ox) * n * ex, s * .5, W - s * .5); y = f.y + oy * n * ey; } } l.sx = l.sx == null ? x : l.sx + (x - l.sx) * min(1, dt * 9); y = max(y, s * .44); l.sy = l.sy == null ? y : l.sy + (y - l.sy) * min(1, dt * 9); x = l.sx; y = l.sy; const vx = l.x == null ? 0 : (x - l.x) / dt, vy = l.y == null ? 0 : (y - l.y) / dt; l.run += hypot(vx, vy) * dt + dt * m * .02;
   while (l.run > m * .009) { l.run -= m * .009; if (l.L.length > (small ? 40 : 150)) continue; const big = random() < .11; l.L.push({x: x + rr(-.12, .12) * s, y: y + rr(-.05, .25) * s, vx: rr(-.03, .03) * m, vy: rr(-.01, .05) * m, s: big ? s * rr(.3, .75) : s * rr(.04, .11), k: big ? floor(random() * 8) : -1, p: random() * 7, w: rr(90, 190), a: 0, l: rr(.7, 1.7)}); } l.x = x; l.y = y;
   l.L = mist(c, l.L, t, dt, m * .06);
   c.save(); c.shadowColor = 'transparent'; c.translate(x, y); const g = c.createRadialGradient(0, 0, 0, 0, 0, s * .8); g.addColorStop(0, 'rgba(255,252,244,.85)'); g.addColorStop(.25, 'rgba(255,248,240,.32)'); g.addColorStop(1, 'rgba(255,246,240,0)'); c.fillStyle = g; c.fillRect(-s, -s, s * 2, s * 2);
@@ -501,9 +515,9 @@ function hugDraw(c, q, t, small) {
   // 두 손이 몸 앞에 모이면 바로, 한 손만 보이면 가슴 한가운데에 있을 때만
   const pose = small ? (t % 7000) > 2600 : near.length > 1 || near.length === 1 && abs(near[0].x - f.x) < f.w * .8; q.hw = clamp((q.hw || 0) + (pose ? dt / .35 : -dt / .9), 0, 1); if (q.hw >= 1) q.hug = true; else if (q.hw <= 0) q.hug = false;
   if (!small && q.poke) { q.keep = !q.keep && !q.hug; if (!q.keep) q.hug = false; } q.poke = false; const on = q.hug || q.keep;
-  q.hk = clamp((q.hk || 0) + (on ? dt : -dt) / .75, 0, 1); const k = q.hk, ez = k * k * (3 - 2 * k), w1 = clamp(f.w * 2.4, m * .5, W * .96) * A.size, h1 = w1 * 727 / 827;
+  q.hk = clamp((q.hk || 0) + (on ? dt : -dt) / .75, 0, 1); const k = q.hk, ez = k * k * (3 - 2 * k), w1 = clamp(min(f.w * 2.4, (H - chin) * 1.5), m * .42, W * .96) * A.size, h1 = w1 * 727 / 827;
   // 품: 손이 보이면 손 높이에, 아니면 가슴 높이에
-  const tx = clamp(near.length ? near.reduce((s, o) => s + o.x, 0) / near.length * .4 + f.x * .6 : f.x, w1 * .42, W - w1 * .42), ty = clamp(near.length ? near.reduce((s, o) => s + o.y, 0) / near.length : chin + f.h * .95, chin + h1 * .47, max(chin + h1 * .47, H - h1 * .2)), go = min(1, dt * 6);
+  const tx = clamp(near.length ? near.reduce((s, o) => s + o.x, 0) / near.length * .4 + f.x * .6 : f.x, w1 * .42, W - w1 * .42), ty = clamp(near.length ? near.reduce((s, o) => s + o.y, 0) / near.length : chin + f.h * .95, chin + h1 * .56, max(chin + h1 * .56, H - h1 * .2)), go = min(1, dt * 6);
   if (!on && k <= 0 || q.gx == null) { q.gx = tx; q.gy = ty; } else { q.gx += (tx - q.gx) * go; q.gy += (ty - q.gy) * go; }
   const s0 = m * (small ? .44 : .38) * A.size, sh0 = s0 * 671 / 553, x0 = W - s0 * .56, y0 = H * (small ? .84 : 1) - m * .035 - (sin(t / 1500) + 1) * m * .008, br = 1 + .008 * sin(t / 620), L = q.hd ||= [];
   c.save(); if (k < 1) { // 발치에 서 있다가 폴짝 뛰어오른다
@@ -520,7 +534,7 @@ function hugDraw(c, q, t, small) {
 }
 // ---------- little lamb: 옆에 선 아기 양이랑 한 장. 바라봐 주면 좋아서 폴짝거린다
 function petDraw(c, q, t, small) {
-  if (!IMG.lambie) return; const m = min(W, H), f = main(), dt = clamp((t - (q.ht || t - 16)) / 1000, .001, .1), s = m * (small ? .56 : .5) * (W > H ? .8 : 1) * A.size, h = s * IMG.lambie.height / IMG.lambie.width, x = W - s * .56 + A.x * W * .5, y = H * (small ? .86 : 1) - m * .012 - A.y * H * .5; q.ht = t;
+  if (!IMG.lambie) return; const m = min(W, H), f = main(), dt = clamp((t - (q.ht || t - 16)) / 1000, .001, .1), rt = IMG.lambie.height / IMG.lambie.width, y = H * (small ? .86 : 1) - m * .012 - A.y * H * .5, s0 = m * (small ? .56 : .5) * (W > H ? .8 : 1), room = (y - f.y - f.h * .42) / rt, s1 = (W - s0 * 1.0 < f.x + f.w * .55 ? min(s0, max(room, m * .3)) : s0) * A.size, s = q.sz = q.sz == null ? s1 : q.sz + (s1 - q.sz) * min(1, dt * 3), h = s * rt, x = W - s * .56 + A.x * W * .5; q.ht = t;
   const j = t < (q.lk?.until || 0) ? 1 : 0; q.joy = (q.joy || 0) + (j - (q.joy || 0)) * min(1, dt * 4); const up = Math.pow(abs(sin(t / 230)), 1.3) * m * .022 * q.joy, br = 1 + .008 * sin(t / 620) - .02 * q.joy * (1 - abs(sin(t / 230)));
   c.save(); c.translate(x - s * .04, y - m * .006); c.scale(1, .13); const g = c.createRadialGradient(0, 0, 0, 0, 0, s * .52); g.addColorStop(0, 'rgba(50,40,45,.34)'); g.addColorStop(1, 'rgba(50,40,45,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * .52, 0, 7); c.fill(); c.restore();
   c.save(); c.translate(x, y - up); c.rotate(sin(t / 1300) * .008); c.scale(1, br); c.shadowColor = 'rgba(50,40,50,.28)'; c.shadowBlur = small ? 0 : m * .016; c.shadowOffsetY = m * .004; c.drawImage(IMG.lambie, -s / 2, -h, s, h); c.restore();
@@ -553,7 +567,7 @@ function merrySpin(q, t, small) {
     if (st.by === 'hand' ? hands.some(h => h.l && t - h.seen < 200 && touching(h, 1)) : st.by === 'tap' && rub) st.on = t;
     if (small ? held > 2.4 : st.by === 'auto' ? held > 3 || q.poke : held > .8 && t - st.on > (st.by === 'tap' ? 1200 : 350)) { q.stop = null; q.vel = 0; q.free = 0; }
   }
-  q.poke = false; const f = main(), cx0 = clamp(f.x, W * .4, W * .6); q.cx = q.cx == null ? cx0 : q.cx + (cx0 - q.cx) * min(1, dt * 3); const rx = min(W * .47, m * .64), ry = m * (small ? .085 : .1), cy0 = H * (small ? .74 : W < H ? .82 : .88), sh = q.stop ? clamp(((t - q.stop.t0) / 1000 - .3) / .3, 0, 1) : 0; q.show = (q.show || 0) + (sh - (q.show || 0)) * min(1, dt * 14);
+  q.poke = false; const f = main(), cx0 = W < H * 1.1 ? clamp(f.x, W * .46, W * .53) : clamp(f.x, W * .4, W * .6); q.cx = q.cx == null ? cx0 : q.cx + (cx0 - q.cx) * min(1, dt * 3); const rx = min(W * (W < H ? .43 : .47), m * .64), ry = m * (small ? .085 : .1), cy0 = H * (small ? .74 : W < H ? .82 : .88), sh = q.stop ? clamp(((t - q.stop.t0) / 1000 - .3) / .3, 0, 1) : 0; q.show = (q.show || 0) + (sh - (q.show || 0)) * min(1, dt * 14);
   q.cy = cy0; q.rx = rx; q.ry = ry; q.sheep = Array.from({length: SHEEP}, (_, i) => { const an = i * step1 - q.rot, z = sin(an), near = abs(((an - STOP) % (PI * 2) + PI * 3) % (PI * 2) - PI) < .2, k = .56 + .44 * (z + 1) / 2, s = m * (small ? .3 : .27) * k * (1 + (near ? .2 * q.show : 0)); return {z, s, near, x: q.cx + cos(an) * rx, y: cy0 + z * ry + sin(q.rot * 3 + i * 2.1) * m * .012, turn: clamp(z * 2.6, -1, 1)}; }).sort((a, b) => a.z - b.z);
 }
 function merryRing(c, q, front) {
@@ -605,7 +619,7 @@ function sixDraw(c, q, t, small) {
     if (age < 110) { tx = p.m[0] + p.vx * (age / 1000 + .02); ty = p.m[1] + p.vy * (age / 1000 + .02); k = p.fresh ? .4 : .82; } // 손을 바로 따라간다
     else if (p.m && (age < 1500 || (age < 4000 && t - o.seen < 300))) { tx = p.m[0]; ty = t - o.seen < 300 ? 2 * q.mid - o.m[1] : H; k = .2; } // 화면 밖으로 나간 손은 반대 손과 엇갈려 움직인다고 본다
     else { tx = home[i]; ty = by + (i ? 1 : -1) * bob * H * .05; k = small ? 1 : .16; }
-    p.x += (clamp(tx, w * .5, W - w * .5) - p.x) * ease(k); p.y += (lim(ty) - p.y) * ease(k);
+    p.x += (clamp(tx, w * .68, W - w * .68) - p.x) * ease(k); p.y += (lim(ty) - p.y) * ease(k);
   });
   puffs(c, q, P, t, dt, w, small);
   const put = (d, x, y, col, r = 0) => { c.save(); c.translate(x, y); c.rotate(r); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.font = `200 ${fz}px ${TF}`; c.shadowColor = 'rgba(30,40,50,.36)'; c.shadowBlur = small ? 0 : fz * .13; c.fillStyle = col; c.fillText(d, 0, h / 2); c.restore(); };
@@ -623,7 +637,7 @@ function hopLamb(c, q, P, h, t, small) {
   // 얼굴을 가리지 않게 머리 위로 넘어간다
   const over = f && (f.x - A0.x) * (f.x - B0.x) < 0 ? (ya + yb) / 2 - (f.ty - f.h * .3) : 0, arc = max(m * .12, over), y = ya + (yb - ya) * k - 4 * k * (1 - k) * arc;
   const want = air ? dir : -dir, sit = air ? 0 : o.rest < .12 ? sin(o.rest / .12 * PI) * .15 : 0; if (air || o.rest > .16) o.d += (want - o.d) * min(1, dt * 22);
-  const d = abs(o.d) < .3 ? (o.d < 0 ? -.3 : .3) : o.d, st = air ? sin(k * PI) * .06 : 0; c.save(); c.translate(clamp(x, s * .45, W - s * .45), max(y, s * 1.02)); c.scale(d, 1); c.rotate(air ? -.34 * cos(k * PI) : 0); c.scale(1 + sit * .7 - st, 1 - sit + st); c.shadowColor = 'rgba(40,45,60,.34)'; c.shadowBlur = small ? 0 : m * .014; c.shadowOffsetY = m * .005; c.drawImage(IMG.hopper, -s / 2, -s * .985, s, s * IMG.hopper.height / IMG.hopper.width); c.restore();
+  const d = abs(o.d) < .3 ? (o.d < 0 ? -.3 : .3) : o.d, st = air ? sin(k * PI) * .06 : 0; c.save(); c.translate(clamp(x, s * .54, W - s * .54), max(y, s * 1.02)); c.scale(d, 1); c.rotate(air ? -.34 * cos(k * PI) : 0); c.scale(1 + sit * .7 - st, 1 - sit + st); c.shadowColor = 'rgba(40,45,60,.34)'; c.shadowBlur = small ? 0 : m * .014; c.shadowOffsetY = m * .005; c.drawImage(IMG.hopper, -s / 2, -s * .985, s, s * IMG.hopper.height / IMG.hopper.width); c.restore();
 }
 // ---------- angel: 등 뒤 깃털 날개, 뛰노는 아기 양, 하얀 반짝이
 const GLINT = (() => { const [c, x] = mk(96, 96); x.translate(48, 48); const g = x.createRadialGradient(0, 0, 0, 0, 0, 46); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(.35, 'rgba(255,250,255,.18)'); g.addColorStop(1, 'rgba(255,250,255,0)'); x.fillStyle = g; x.fillRect(-48, -48, 96, 96); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, r = i % 2 ? 5 : 44; x[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r); } x.fill(); return c; })();
@@ -803,7 +817,7 @@ function draw(c, q, t, small) {
   if (e.merry) merryFront(c, q, t, small);
   if (e.hug) hugDraw(c, q, t, small); if (e.pet) petDraw(c, q, t, small);
   for (const s of q.fx) { c.globalAlpha = clamp(s.t * 2, 0, 1); c.fillStyle = s.c; c.beginPath(); c.arc(s.x, s.y, s.r, 0, 7); c.fill(); } c.globalAlpha = 1;
-  if (!small) grain(c, t); if (!small && !e.save) mark(c, e);
+  if (!small) grain(c, t); if (!small && !e.save && !(mode === 'four' && key !== 'arch')) mark(c, e);
 }
 // 흰 배경에 예능 자막처럼 딱 세 번
 function wall(c, word, q, t) {
@@ -912,7 +926,7 @@ function sleepy(c, q, t, small) {
     else for (let i = 0; i < 3; i++) { const v = ((t / 2400) + i / 3) % 1; c.globalAlpha = sin(v * PI); c.fillStyle = '#fff'; c.font = `900 ${u * (.8 + v * 1.1)}px ${DF}`; c.textAlign = 'center'; c.fillText('Z', f.x + f.w * (.5 + v * .28) + sin(v * 7) * u * .3, f.ty + f.h * .1 - v * f.h * .42); } c.globalAlpha = 1;
   }
 }
-const mark = (c, e = {}) => { c.font = `300 ${H * .017}px ${TF}`; if (e.redo || e.arms) return; const mid = e.master || e.night || e.tape; c.textAlign = mid ? 'center' : 'right'; c.textBaseline = 'alphabetic'; c.fillStyle = e.say ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.85)'; c.fillText("@atinypocket", mid ? W * .46 : W - H * .018, H - H * .018); };
+const mark = (c, e = {}) => { c.font = `300 ${min(W, H) * .028}px ${TF}`; if (e.redo || e.arms) return; const mid = e.master || e.night || e.tape; c.textAlign = mid ? 'center' : 'right'; c.textBaseline = 'alphabetic'; c.fillStyle = e.say ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.85)'; c.fillText("@atinypocket", mid ? W * .46 : W - H * .018, H - H * .018); };
 // 배경을 바꾼 효과에서 사람 자리를 옮긴다. 거장: 왼쪽으로 작게, 안전: 글자 자리만큼 아래로
 function pose(q, e) {
   const f = main(), p = H > W, k = e.master ? (p ? .8 : .86) : 1, dx = e.master && WALL.length ? W * .5 - f.x * k : e.master ? min(0, W * (p ? .31 : .35) - f.x * k) : 0, dy = e.master ? H * (1 - k) : clamp(H * (p ? .56 : .6) - f.y, 0, H * .2);
@@ -948,7 +962,7 @@ function loop(id) {
   if (live) { tick++; try { track(t); } catch (e) { if (tick < 5) console.warn(e); } beautify(); webcam(); if (flashOn && (firing || t < peekT)) flashLook(bx); }
   const go = (q, c, small) => { const dt = min(small ? .12 : .05, (t - (q.last || t - 16)) / 1000); q.last = t; step(q, dt, t, small); if (q.e.blue) blueprint(); draw(c, q, t, small); };
   const raw = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(base, 0, 0, c.canvas.width, c.canvas.height); };
-  if (gridOn) { if (live) { const L = [0, 1, 2].slice(0, S.length).map(() => turn++ % S.length); if (hasMask && L.some(i => behind(S[i].e))) cutPerson(); for (const i of L) go(S[i], tc[i], true); } else tc.forEach(raw); }
+  if (gridOn) { if (live) { const V = seen(), L = [0, 1, 2].slice(0, V.length).map(() => V[turn++ % V.length]); if (hasMask && L.some(i => behind(S[i].e))) cutPerson(); for (const i of L) go(S[i], tc[i], true); } else tc.forEach(raw); }
   else if (live) { if (FPS) fpsShow(t); const e = S[cur].e; if (hasMask && (behind(e) || S[cur].v?.cut === 1)) cutPerson(); go(S[cur], cx, false); } else raw(cx);
 }
 
@@ -964,7 +978,7 @@ function open(k) {
   size(innerHeight > innerWidth); reset(); tuneReset(); toGrid(true); $('gate').hidden = false; gateMsg(flag() === k ? '카메라가 허용됐어요. 한 번만 더 눌러 주세요' : ''); flag('');
   tray(); show('booth'); getFiles().catch(() => {}); imgReady(k).catch(() => {}); if (wantCam) { wantCam = false; $('cam').onclick(); }
 }
-function toGrid(g) { gridOn = g; $('tiles').hidden = !g; $('stage').hidden = g; fitTiles(); $('flip').setAttribute('aria-pressed', g); $('help').hidden = true; [...$('tiles').children].forEach((x, i) => x.toggleAttribute('data-on', i === cur)); const e = B.fx[cur]; $('again').hidden = g || !e.pink; wallBtn(); $('hint').hidden = g || !e.help; $('hint').textContent = e.help || ''; clearTimeout(toGrid.t); toGrid.t = setTimeout(() => { $('hint').hidden = true; }, 4500); }
+function toGrid(g) { gridOn = g; $('tiles').hidden = !g; $('stage').hidden = g; fitTiles(); if (g && pages > 1) $('tiles').scrollLeft = floor(cur / PER) * $('tiles').clientWidth; $('flip').setAttribute('aria-pressed', g); $('help').hidden = true; [...$('tiles').children].forEach((x, i) => x.toggleAttribute('data-on', i === cur)); const e = B.fx[cur]; $('again').hidden = g || !e.pink; wallBtn(); $('hint').hidden = g || !e.help; $('hint').textContent = e.help || ''; clearTimeout(toGrid.t); toGrid.t = setTimeout(() => { $('hint').hidden = true; }, 4500); }
 function choose(i) { cur = i; S[i] = fresh(B.fx[i]); toGrid(false); }
 $('tiles').onclick = e => { const d = e.target.dataset; if (d.q) { const s = B.fx[d.q].help, h = $('help'); h.hidden = !h.hidden && h.dataset.s === s; h.dataset.s = s; h.textContent = s; } else if (d.i && live) choose(+d.i); };
 { const at = e => { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H}; }; cv.style.touchAction = 'none'; cv.onpointerdown = e => { if (S[cur]?.e.pink || S[cur]?.e.save || S[cur]?.e.me || S[cur]?.e.candle || S[cur]?.e.hug || S[cur]?.e.merry) { rub = at(e); S[cur].poke = true; cv.setPointerCapture(e.pointerId); } }; cv.onpointermove = e => { if (rub) Object.assign(rub, at(e)); }; cv.onpointerup = cv.onpointercancel = () => { rub = null; }; }
@@ -976,7 +990,7 @@ $('stage').onclick = () => { if (S[cur].e.master && live && !WALL.length) { who 
 $('help').onclick = () => { $('help').hidden = true; }; $('flip').onclick = () => { if (!busy && rec?.state !== 'recording') gridOn ? choose(cur) : toGrid(true); };
 function gateMsg(m, off) { $('gm').textContent = m; $('cam').disabled = !!off; }
 const WHY = {
-  NotAllowedError: '카메라 권한이 막혀 있어요. 사파리나 크롬에서 열고, 주소창 옆 설정에서 카메라를 허용해 주세요', NotFoundError: '카메라를 찾지 못했어요. 사진으로 해보세요', NotReadableError: '다른 앱이 카메라를 쓰고 있어요. 그 앱을 끄고 다시 눌러 주세요',
+  NotAllowedError: '카메라 권한이 막혀 있어요. 사파리나 크롬에서 열고, 주소창 옆 설정에서 카메라를 허용해 주세요', NotFoundError: '카메라를 찾지 못했어요. 카메라가 있는 기기에서 열어 주세요', NotReadableError: '다른 앱이 카메라를 쓰고 있어요. 그 앱을 끄고 다시 눌러 주세요',
   EncodingError: '이 사진은 열 수 없어요. 다른 사진을 골라 주세요', TimeoutError: '카메라 화면이 안 들어와요. 새로고침하고 다시 눌러 주세요'
 };
 // 화면부터 보여 주고, 소품과 추적은 준비되는 대로 얹는다
@@ -1070,6 +1084,8 @@ function card(c, X, Y, w, item) {
   c.translate(860, 520); c.rotate(-.16); c.strokeStyle = c.fillStyle = arch ? '#d4231c' : '#4aa3a9'; c.lineWidth = 6; c.globalAlpha = .88; c.beginPath(); c.roundRect(-56, -56, 112, 112, 14); c.stroke(); c.textAlign = 'center'; c.font = `200 42px ${DF}`; c.fillText(arch ? '생존' : '복복', 0, -20); c.fillText(arch ? '확인' : '복복', 0, 26); c.restore(); return h;
 }
 async function strip(it) {
+  // 새해 부스: 네 장을 얇은 선으로만 나눠 붙이고, 아이디는 오른쪽 아래에 한 번
+  if (it.booth !== 'arch') { const w = it.shots[0].c.width, h = it.shots[0].c.height, g = max(4, round(min(w, h) * .009)), [c, x] = mk(w * 2 + g, h * 2 + g); x.fillStyle = '#3f4147'; x.fillRect(0, 0, c.width, c.height); it.shots.forEach((s, i) => x.drawImage(s.c, (i % 2) * (w + g), floor(i / 2) * (h + g))); const z = min(c.width, c.height) * .026; x.font = `300 ${z}px ${TF}`; x.textAlign = 'right'; x.textBaseline = 'alphabetic'; x.fillStyle = 'rgba(255,255,255,.92)'; x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = z * .3; x.fillText('@atinypocket', c.width - z * 1.1, c.height - z * 1.1); it.blob = await jpg(c); return; }
   await Promise.all([document.fonts.load(`800 40px "Pretendard Variable"`, '건축과생존 새해복수령증면허 많이받으세요기록 성명종류보유모형조건 ' + $('name').value)]).catch(() => {});
   const w0 = it.shots[0].c.width, h0 = it.shots[0].c.height, P = 40, G = 20, FW = 1080, cw = (FW - P * 2 - G) / 2, ch = cw * h0 / w0, cardH = (FW - P * 2) * .6, [c, x] = mk(FW, round(P + ch * 2 + G * 2 + cardH + 104)), Z = BOOTHS[it.booth];
   x.fillStyle = Z.bg; x.fillRect(0, 0, c.width, c.height);
@@ -1079,7 +1095,7 @@ async function strip(it) {
 
 // ---------- 크게 보기와 저장
 let now;
-function peek(it) { now = it; const m = document.createElement(it.video ? 'video' : 'img'); m.src = it.url; if (it.video) { m.controls = m.loop = m.playsInline = m.muted = m.autoplay = true; } else m.alt = '찍은 사진'; $('media').replaceChildren(m); $('nm').hidden = !it.shots; $('pt').textContent = it.video ? '영상' : it.shots ? '네 컷' : '사진'; $('msg').textContent = it.video ? '' : '저장이 안 되면 사진을 길게 눌러 저장하세요'; if (!$('pop').open) $('pop').showModal(); }
+function peek(it) { now = it; const m = document.createElement(it.video ? 'video' : 'img'); m.src = it.url; if (it.video) { m.controls = m.loop = m.playsInline = m.muted = m.autoplay = true; } else m.alt = '찍은 사진'; $('media').replaceChildren(m); $('nm').hidden = !it.shots || it.booth !== 'arch'; $('pt').textContent = it.video ? '영상' : it.shots ? '네 컷' : '사진'; $('msg').textContent = it.video ? '' : '저장이 안 되면 사진을 길게 눌러 저장하세요'; if (!$('pop').open) $('pop').showModal(); }
 let nt; const redo = async it => { await strip(it); URL.revokeObjectURL(it.url); it.url = URL.createObjectURL(it.blob); if (now === it) $('media').firstChild.src = it.url; };
 $('name').oninput = () => { clearTimeout(nt); nt = setTimeout(() => redo(now), 250); };
 $('shut').onclick = () => $('pop').close(); $('pop').onclose = () => $('media').replaceChildren(); $('del').onclick = () => { reel.splice(reel.indexOf(now), 1); URL.revokeObjectURL(now.url); $('pop').close(); tray(); };
