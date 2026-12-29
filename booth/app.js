@@ -107,7 +107,7 @@ function waiting(step, title, sub) { waitStep = step; clearTimeout(slowT); const
 const cv = $('cv'), cx = cv.getContext('2d');
 function mk(w, h, o) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', o)]; }
 let live = false, W = 810, H = 1080, B, key, src, isPhoto = false, stream, run = 0, busy = false, S = [], cur = 0, gridOn = true, mode = 'one';
-const A = {flash: .6, grain: 0, beauty: .38, size: 1, x: 0, y: 0, zoom: 1.25};
+const A = {flash: .6, grain: 0, beauty: .38, size: 1, x: 0, y: 0, zoom: 1};
 const [base, bx] = mk(W, H), [person, px] = mk(W, H), [det, dx] = mk(480, 360), [sc, sx] = mk(256, 256), [mc, mx] = mk(256, 256), [bp, bpx] = mk(270, 360, {willReadFrequently: true});
 const [mc2, ms] = mk(144, 144); // 윤곽 계단을 부드럽게
 const MASK = new Float32Array(65536), mimg = mx.createImageData(256, 256); mimg.data.fill(255);
@@ -697,7 +697,7 @@ function step(q, dt, t, small) {
 // ---------- 그리기
 function grab() {
   const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height; if (!sw) return false;
-  const k = max(W / sw, H / sh) * max(1, isPhoto || (!gridOn && S[cur]?.e.six) ? A.zoom / 1.25 : A.zoom), w = sw * k, h = sh * k; bx.save(); if (!isPhoto) { bx.translate(W, 0); bx.scale(-1, 1); } bx.drawImage(src, (W - w) / 2, (H - h) * .42, w, h); bx.restore(); return true;
+  const k = max(W / sw, H / sh) * max(1, A.zoom), w = sw * k, h = sh * k; bx.save(); if (!isPhoto) { bx.translate(W, 0); bx.scale(-1, 1); } bx.drawImage(src, (W - w) / 2, (H - h) * .42, w, h); bx.restore(); return true;
 }
 // 살짝 보정: 얼굴형은 건드리지 않고 피부 결, 그늘, 혈색만 다듬는다. 세기는 A.beauty (0~1)
 const OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109], LIPS = [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146], BROWS = [[70, 63, 105, 66, 107, 55, 65, 52, 53, 46], [300, 293, 334, 296, 336, 285, 295, 282, 283, 276]];
@@ -1009,7 +1009,7 @@ $('more').onclick = () => { location.hash = ''; };
 addEventListener('hashchange', route);
 
 // ---------- 조절
-const AD = {flash: ['a-flash', v => v / 100, v => v], grain: ['a-grain', v => v / 100, v => v], beauty: ['a-beauty', v => v / 100, v => v], size: ['a-size', v => v / 100, v => v + '%'], y: ['a-y', v => v / 100, v => v], x: ['a-x', v => v / 100, v => v], zoom: ['a-zoom', v => 1.25 + v * (v < 0 ? .005 : .015), v => v > 0 ? '+' + v : v < 0 ? '−' + -v : 0]};
+const AD = {flash: ['a-flash', v => v / 100, v => v], grain: ['a-grain', v => v / 100, v => v], beauty: ['a-beauty', v => v / 100, v => v], size: ['a-size', v => v / 100, v => v + '%'], y: ['a-y', v => v / 100, v => v], x: ['a-x', v => v / 100, v => v], zoom: ['a-zoom', v => 1 + v / 100, v => (1 + v / 100).toFixed(1) + '×']};
 function tuneSync() { for (const k in AD) { const [i, f, s] = AD[k], v = +$(i).value; A[k] = f(v); $(i).nextElementSibling.textContent = s(v); } }
 function tuneReset() { for (const k in AD) $(AD[k][0]).value = $(AD[k][0]).defaultValue; tuneSync(); }
 $('adj').oninput = e => { tuneSync(); if (e.target.id === 'a-flash') peekT = performance.now() + 1500; }; $('a-reset').onclick = tuneReset; $('tune').onclick = () => { const h = $('adj').hidden = !$('adj').hidden; $('tune').setAttribute('aria-pressed', !h); };
