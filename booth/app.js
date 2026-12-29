@@ -16,11 +16,13 @@ const BOOTHS = {
     name: 'Angel of Sheep 2027ver.', card: 'Angel of Sheep', tag: 'NEW', year: '2027', gate: 'Happy New Year', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lambcap', 'lambie', 'hug', 'hopper', 'heart', 'feather', 'spark', 'can26', 'can27', 'pool', 'flame'],
     items: ['lucky money', 'true love', 'good sleep', 'dream job', 'glow up', 'travel', 'good news', 'sweet life', '777'], foot: 'Happy New Year with Angel of Sheep',
     fx: [
-      {name: 'angel', angel: 1, hug: 1, help: '아기 양을 바라보면 하트가 내려와요. 두 손을 가슴 앞에 모으면 품에 안겨요. 안 되면 화면을 톡!'},
+      {name: 'angel', angel: 1, help: '어깨까지 나오게 조금 멀리서 찍으면 날개가 활짝 보여요'},
       {name: 'me core', me: 1, help: '갖고 싶은 단어에 손가락을 대 보세요. 요정이 날아와 곁에 머물러요'},
       {name: 'angel sheep', hat: 'lambcap', plume: 1, help: '하얀 깃털이 천천히 내려와요. 고개를 도리도리 흔들면 깃털이 위에서 하늘하늘 쏟아져요'},
       {name: 'six seven', six: 1, help: '두 손바닥을 위로 펴고 번갈아 들어 보세요. 6이랑 7이 손에 올라타고 아기 양이 건너다녀요'},
       {name: '회전목양', merry: 1, help: '빙글빙글 도는 양을 손가락으로 톡 누르면 멈추면서 올해의 복을 알려줘요. 화면을 눌러도 돼요'},
+      {name: 'little lamb', pet: 1, help: '아기 양이랑 같이 찍어요. 고개를 돌려 양을 바라보면 작은 레이스 하트가 내려와요'},
+      {name: 'hug me', hug: 1, help: '두 손을 가슴 앞에 모으면 날개 달린 아기 양이 품에 안겨요. 안 되면 화면을 톡!'},
       {name: 'last candle', candle: 1, help: '입술을 오므리고 후~ 불어 보세요. 불꽃이 2027로 날아가요. 안 되면 화면을 톡!'}
     ]
   },
@@ -81,7 +83,7 @@ const loadModels = () => models ||= (async () => {
   // 이미 받은 엔진을 다시 받지 않게 메모리 주소로 넘긴다
   let bin = URL.createObjectURL(new Blob([eng], {type: 'application/wasm'})); try { if (!(await fetch(bin)).ok) throw 0; } catch (e) { bin = at('vision_wasm_internal.wasm'); }
   fs = {wasmLoaderPath: at('vision_wasm_internal.js'), wasmBinaryPath: bin};
-  make = async (C, b, o) => { for (const delegate of ['CPU', 'GPU']) try { return await C.createFromOptions(fs, {baseOptions: {modelAssetBuffer: b.slice(), delegate}, runningMode: 'VIDEO', ...o}); } catch (e) { if (delegate === 'GPU') throw e; } };
+  make = async (C, b, o, order = ['CPU', 'GPU']) => { for (const delegate of order) try { return await C.createFromOptions(fs, {baseOptions: {modelAssetBuffer: b.slice(), delegate}, runningMode: 'VIDEO', ...o}); } catch (e) { if (delegate === order[order.length - 1]) throw e; } };
   const step = (n, t) => { $('bar').firstElementChild.style.transform = `translateX(${(.85 + n * .07 - 1) * 100}%)`; $('ws').textContent = t; return nap(30); }, [c, x] = mk(256, 256); x.fillRect(0, 0, 256, 256);
   await step(0, '거의 다 됐어요'); { const f = await make(FaceLandmarker, fb, {numFaces: 2}); await nap(20); f.detectForVideo(c, 1); face = f; faceOk(); }
   await step(1, '거의 다 됐어요'); { const s = await make(ImageSegmenter, sb, {outputConfidenceMasks: true, outputCategoryMask: false}); await nap(20); s.segmentForVideo(c, 1).close?.(); seg = s; } bufsP = null; await step(2, '다 됐어요');
@@ -89,7 +91,15 @@ const loadModels = () => models ||= (async () => {
 // 손 인식은 무거워서, 손을 쓰는 효과를 골랐을 때만 준비한다. 파일은 시작한 뒤 조용히 받아 둔다
 const useHands = () => { const e = !gridOn && S[cur]?.e; return !!e && !!(e.merry || e.hug || e.rain || e.six || e.me || (e.save && mode === 'video')); };
 const preHand = () => handFile ||= getFile('hand').catch(e => { handFile = null; throw e; });
-const loadHand = () => handP ||= (async () => { const b = await preHand(); await nap(60); const h = await make(HandLandmarker, b, {numHands: 2, minHandDetectionConfidence: .35, minHandPresenceConfidence: .35, minTrackingConfidence: .35}), [c, x] = mk(256, 256); x.fillRect(0, 0, 256, 256); await nap(20); h.detectForVideo(c, 1); hand = h; handFile = null; })().catch(e => { console.warn(e); setTimeout(() => { handP = null; }, 4000); });
+const HAND = {numHands: 2, minHandDetectionConfidence: .35, minHandPresenceConfidence: .35, minTrackingConfidence: .35}, handGPU = v => { try { if (v === undefined) return localStorage.getItem('booth-hand') === 'GPU'; localStorage.setItem('booth-hand', v); } catch (e) {} return false; };
+// 손 인식에 걸리는 시간을 재서, 느린 기기면 그래픽 칩으로 하는 방식을 한 번 겨뤄 보고 빠른 쪽을 쓴다
+let handB, handTry = 0, pace = 33; const handMs = [], mid = l => l.slice().sort((a, b) => a - b)[l.length >> 1];
+const seeHands = t => { const s = performance.now(), r = hand.detectForVideo(det, t).landmarks; handMs.push(performance.now() - s); if (handMs.length > 15) handMs.shift(); if (!handTry && handB && !handGPU() && handMs.length > 8 && mid(handMs) > 26 && rec?.state !== 'recording' && !busy) rivalHand(); return r; };
+async function rivalHand() {
+  handTry = 1; const cpu = mid(handMs); let h; try { h = await HandLandmarker.createFromOptions(fs, {baseOptions: {modelAssetBuffer: handB.slice(), delegate: 'GPU'}, runningMode: 'VIDEO', ...HAND}); const ms = []; let seen = 0; for (let i = 0; i < 6; i++) { await nap(60); const s = performance.now(), n = h.detectForVideo(det, s).landmarks.length; if (i > 1) { ms.push(performance.now() - s); seen += n; } }
+    if (mid(ms) < cpu * .7 && (seen || !hands.length)) { const old = hand; hand = h; handMs.length = 0; handGPU('GPU'); setTimeout(() => old.close(), 500); } else h.close(); } catch (e) { console.warn(e); h?.close?.(); } handB = null;
+}
+const loadHand = () => handP ||= (async () => { const b = await preHand(); await nap(60); const h = await make(HandLandmarker, b, HAND, handGPU() ? ['GPU', 'CPU'] : ['CPU', 'GPU']), [c, x] = mk(256, 256); x.fillRect(0, 0, 256, 256); await nap(20); h.detectForVideo(c, 1); hand = h; handB = b; handFile = null; })().catch(e => { console.warn(e); setTimeout(() => { handP = null; }, 4000); });
 let waitStep = '', slowT;
 function waiting(step, title, sub) { waitStep = step; clearTimeout(slowT); const w = $('wait'); if (!step) { w.classList.add('bye'); setTimeout(() => { if (!waitStep) w.hidden = true; }, 380); return; } w.hidden = false; w.classList.remove('bye'); w.classList.toggle('mini', step === 'load'); $('wt').textContent = title; $('ws').textContent = sub; $('bar').hidden = step !== 'load'; if (step === 'load') { progress(pct); slowT = setTimeout(() => { $('ws').textContent = '조금만 더 기다려 주세요'; }, 14000); } }
 
@@ -128,7 +138,9 @@ function gaze(l) {
   const q = i => [l[i].x * W, l[i].y * H], [a, b, c, n] = [33, 263, 152, 1].map(q), ux = b[0] - a[0], uy = b[1] - a[1], u = hypot(ux, uy) || 1, mx0 = (a[0] + b[0]) / 2, my0 = (a[1] + b[1]) / 2, down = p => ((p[1] - my0) * ux - (p[0] - mx0) * uy) / u, eye = (o, i, up, lo, ir) => { const [e, g, k, j] = [o, i, up, lo].map(q), w = hypot(g[0] - e[0], g[1] - e[1]) || 1, z = l[ir] ? q(ir) : [(e[0] + g[0]) / 2, 0]; return [(z[0] - (e[0] + g[0]) / 2) / w, hypot(k[0] - j[0], k[1] - j[1]) / w]; }, L = eye(33, 133, 159, 145, 468), R = eye(263, 362, 386, 374, 473);
   return {pit: down(n) / (down(c) || 1), iris: (L[0] + R[0]) / 2, open: (L[1] + R[1]) / 2};
 }
+let faceT = 0;
 function trackFace(t) {
+  faceT = t;
   const fr = face.detectForVideo(det, t).faceLandmarks.map(l => {
     const p = i => [l[i].x * W, l[i].y * H], a = p(234), b = p(454), top = p(10), chin = p(152), nose = p(1);
     const w = hypot(b[0] - a[0], b[1] - a[1]), h = hypot(chin[0] - top[0], chin[1] - top[1]);
@@ -145,10 +157,10 @@ function trackFace(t) {
 }
 function track(t) {
   // 숫자를 손에 올리는 효과는 손을 매번 보고, 얼굴과 배경은 번갈아 본다
-  dx.drawImage(base, 0, 0, det.width, det.height); const quick = !gridOn && (S[cur]?.e.six || S[cur]?.e.me) && hand, turn3 = tick % 3; if (face && (!quick || !turn3 || !faces.length)) trackFace(t);
+  dx.drawImage(base, 0, 0, det.width, det.height); const quick = !gridOn && (S[cur]?.e.six || S[cur]?.e.me) && hand, turn3 = tick % 3; if (face && (!quick || t - faceT > (S[cur]?.e.six ? 170 : 70) || !faces.length)) trackFace(t);
   const wh = useHands(); if (wh && !hand && seg) loadHand(); if (!wh && hands.length) hands = [];
-  if (quick) readHands(hand.detectForVideo(det, t).landmarks, t);
-  if (quick ? turn3 !== 1 && hasMask : tick % 2) { if (!quick && wh && hand) readHands(hand.detectForVideo(det, t).landmarks, t); } else if (seg) {
+  if (quick) readHands(seeHands(t), t);
+  if (quick ? (turn3 !== 1 || S[cur]?.e.six) && hasMask : tick % 2) { if (!quick && wh && hand) readHands(seeHands(t), t); } else if (seg) {
     sx.drawImage(base, 0, 0, 256, 256); const r = seg.segmentForVideo(sc, t), m = r.confidenceMasks[0].getAsFloat32Array(), k = hasMask ? .6 : 1, d = mimg.data;
     for (let i = 0; i < 65536; i++) { const v = MASK[i] += (m[i] - MASK[i]) * k, q = clamp((v - .3) / .42, 0, 1); d[i * 4 + 3] = q * q * (3 - 2 * q) * 255; }
     mx.putImageData(mimg, 0, 0); hasMask = true; r.close?.();
@@ -451,7 +463,7 @@ function plumes(c, q, t, small) {
     const near = f && hypot((o.x - f.x) / f.w, (o.y - f.y) / f.h) < .52; o.al = (o.al ?? (near ? .15 : 1)) + ((near ? .15 : 1) - (o.al ?? 1)) * min(1, dt * 5); c.globalAlpha = min(1, o.a * 2.5) * o.al * .96; c.save(); c.translate(o.x, o.y); c.rotate(o.r + sw * .55); c.scale(o.fl * (.72 + .28 * cos(t / 1000 * o.w + o.p)), 1); c.shadowBlur = small ? 0 : o.s * .1; c.shadowOffsetY = o.s * .04; c.drawImage(IMG.feather, o.k * 200, 0, 200, 200, -o.s / 2, -o.s / 2, o.s, o.s); c.restore();
   } c.restore(); q.pl = L.filter(o => o.y < H + m * .1);
 }
-// ---------- angel 의 양: 발치에 선 아기 양. 두 손을 가슴 앞에 모으면 날개를 달고 품에 안긴다. 내 진짜 손은 양 위로 올라온다
+// ---------- hug me: 발치에 선 아기 양. 두 손을 가슴 앞에 모으면 날개를 달고 품에 안긴다. 내 진짜 손은 양 위로 올라온다
 const [hm, hmx] = mk(405, 540), [hs, hsx] = mk(101, 135), [hc2, hcx] = mk(405, 540);
 function overHands(c, L) {
   const w2 = round(W / 2), h2 = round(H / 2); if (hm.width !== w2 || hm.height !== h2) { hm.width = hc2.width = w2; hm.height = hc2.height = h2; hs.width = round(W / 6); hs.height = round(H / 6); }
@@ -464,7 +476,7 @@ function overHands(c, L) {
   hsx.globalCompositeOperation = 'copy'; hsx.imageSmoothingQuality = 'high'; hsx.drawImage(hm, 0, 0, hs.width, hs.height); hcx.globalCompositeOperation = 'copy'; hcx.imageSmoothingQuality = 'high'; hcx.drawImage(base, 0, 0, w2, h2); hcx.globalCompositeOperation = 'destination-in'; hcx.drawImage(hs, 0, 0, w2, h2); c.drawImage(hc2, 0, 0, W, H);
 }
 function hugDraw(c, q, t, small) {
-  if (!IMG.hug || !IMG.lambie) return; const m = min(W, H), f = main(), dt = clamp((t - (q.ht || t - 16)) / 1000, .001, .1), chin = f.y + f.h * .5; q.ht = t;
+  if (!IMG.hug || !IMG.lambkin) return; const m = min(W, H), f = main(), dt = clamp((t - (q.ht || t - 16)) / 1000, .001, .1), chin = f.y + f.h * .5; q.ht = t;
   const near = small ? [] : hands.filter(h => h.l && t - h.seen < 260).map(h => ({h, x: (h.l[0][0] + h.l[9][0] * 2) / 3, y: (h.l[0][1] + h.l[9][1] * 2) / 3})).filter(o => abs(o.x - f.x) < f.w * 1.2 && o.y > chin + f.h * .32 && o.y < chin + f.h * 2.6);
   // 두 손이 몸 앞에 모이면 바로, 한 손만 보이면 가슴 한가운데에 있을 때만
   const pose = small ? (t % 7000) > 2600 : near.length > 1 || near.length === 1 && abs(near[0].x - f.x) < f.w * .8; q.hw = clamp((q.hw || 0) + (pose ? dt / .35 : -dt / .9), 0, 1); if (q.hw >= 1) q.hug = true; else if (q.hw <= 0) q.hug = false;
@@ -473,17 +485,25 @@ function hugDraw(c, q, t, small) {
   // 품: 손이 보이면 손 높이에, 아니면 가슴 높이에
   const tx = clamp(near.length ? near.reduce((s, o) => s + o.x, 0) / near.length * .4 + f.x * .6 : f.x, w1 * .42, W - w1 * .42), ty = clamp(near.length ? near.reduce((s, o) => s + o.y, 0) / near.length : chin + f.h * .95, chin + h1 * .47, max(chin + h1 * .47, H - h1 * .2)), go = min(1, dt * 6);
   if (!on && k <= 0 || q.gx == null) { q.gx = tx; q.gy = ty; } else { q.gx += (tx - q.gx) * go; q.gy += (ty - q.gy) * go; }
-  const s0 = m * (small ? .58 : .5) * A.size, sh0 = s0 * IMG.lambie.height / IMG.lambie.width, x0 = W - s0 * .56, y0 = H * (small ? .84 : 1) - m * .012, br = 1 + .008 * sin(t / 620), L = q.hd ||= [];
+  const s0 = m * (small ? .44 : .38) * A.size, sh0 = s0 * 671 / 553, x0 = W - s0 * .56, y0 = H * (small ? .84 : 1) - m * .035 - (sin(t / 1500) + 1) * m * .008, br = 1 + .008 * sin(t / 620), L = q.hd ||= [];
   c.save(); if (k < 1) { // 발치에 서 있다가 폴짝 뛰어오른다
-    const e = ez, x = x0 + (q.gx - x0) * e, y = y0 - sh0 * .5 + (q.gy - (y0 - sh0 * .5)) * e - sin(e * PI) * m * .1; c.globalAlpha = clamp((1 - k) * 2.6, 0, 1); if (k < .05) { c.save(); c.translate(x0 - s0 * .04, y0 - m * .006); c.scale(1, .13); const g = c.createRadialGradient(0, 0, 0, 0, 0, s0 * .52); g.addColorStop(0, 'rgba(50,40,45,.34)'); g.addColorStop(1, 'rgba(50,40,45,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, s0 * .52, 0, 7); c.fill(); c.restore(); }
-    c.translate(x, y + sh0 * .5); c.rotate(-sin(e * PI) * .12); c.scale(1, br); c.shadowColor = 'rgba(50,40,50,.28)'; c.shadowBlur = small ? 0 : m * .016; c.shadowOffsetY = m * .004; c.drawImage(IMG.lambie, -s0 / 2, -sh0, s0, sh0); }
+    const e = ez, x = x0 + (q.gx - x0) * e, y = y0 - sh0 * .5 + (q.gy - (y0 - sh0 * .5)) * e - sin(e * PI) * m * .1; c.globalAlpha = clamp((1 - k) * 2.6, 0, 1);
+    c.translate(x, y + sh0 * .5); c.rotate(-sin(e * PI) * .12); { const z = 1 + ez * .45; c.scale(-z, z); } c.shadowColor = 'rgba(50,40,50,.28)'; c.shadowBlur = small ? 0 : m * .016; c.shadowOffsetY = m * .004; c.drawImage(IMG.lambkin, -s0 / 2, -sh0, s0, s0 * 700 / 553); }
   c.restore(); if (k > .25) {
     const a = clamp((k - .3) * 2.4, 0, 1), z = .72 + .28 * ez + sin(clamp((k - .5) * 2, 0, 1) * PI) * .035; c.save(); c.globalAlpha = a; c.translate(q.gx, q.gy); c.rotate((f.roll || 0) * .25 + sin(t / 900) * .008); c.scale(z, z * br); c.shadowColor = 'rgba(40,30,40,.42)'; c.shadowBlur = small ? 0 : m * .026; c.shadowOffsetY = m * .01; c.drawImage(IMG.hug, -w1 * .53, -h1 * .66, w1, h1); c.restore();
     if (!small && a > .6 && near.length) overHands(c, near.map(o => o.h));
   }
   // 안기는 순간 작은 빛이 흩어진다
   if (on && k > .3 && k < .8) for (let i = 0; i < (small ? 1 : 4) && L.length < 90; i++) { const big = random() < .3; L.push({x: q.gx + rr(-.5, .5) * w1, y: q.gy - rr(-.1, .7) * h1, vx: rr(-.06, .06) * m, vy: rr(-.1, .02) * m, s: big ? m * rr(.04, .1) : m * rr(.007, .015), k: big ? floor(random() * 8) : -1, p: random() * 7, w: rr(90, 190), a: 0, l: rr(.8, 1.8)}); }
-  q.hd = mist(c, L, t, dt, m * .04); lace(c, q, t, dt, small, on ? 0 : x0 > f.x ? 1 : -1);
+  q.hd = mist(c, L, t, dt, m * .04);
+}
+// ---------- little lamb: 옆에 선 아기 양이랑 한 장. 바라봐 주면 좋아서 폴짝거린다
+function petDraw(c, q, t, small) {
+  if (!IMG.lambie) return; const m = min(W, H), f = main(), dt = clamp((t - (q.ht || t - 16)) / 1000, .001, .1), s = m * (small ? .56 : .5) * A.size, h = s * IMG.lambie.height / IMG.lambie.width, x = W - s * .56 + A.x * W * .5, y = H * (small ? .86 : 1) - m * .012 - A.y * H * .5; q.ht = t;
+  const j = q.lk?.s > .6 ? 1 : 0; q.joy = (q.joy || 0) + (j - (q.joy || 0)) * min(1, dt * 4); const up = Math.pow(abs(sin(t / 230)), 1.3) * m * .022 * q.joy, br = 1 + .008 * sin(t / 620) - .02 * q.joy * (1 - abs(sin(t / 230)));
+  c.save(); c.translate(x - s * .04, y - m * .006); c.scale(1, .13); const g = c.createRadialGradient(0, 0, 0, 0, 0, s * .52); g.addColorStop(0, 'rgba(50,40,45,.34)'); g.addColorStop(1, 'rgba(50,40,45,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * .52, 0, 7); c.fill(); c.restore();
+  c.save(); c.translate(x, y - up); c.rotate(sin(t / 1300) * .008); c.scale(1, br); c.shadowColor = 'rgba(50,40,50,.28)'; c.shadowBlur = small ? 0 : m * .016; c.shadowOffsetY = m * .004; c.drawImage(IMG.lambie, -s / 2, -h, s, h); c.restore();
+  lace(c, q, t, dt, small, x > f.x ? 1 : -1);
 }
 // 아기 양을 바라보면 아주 작은 레이스 하트가 위에서 하나씩 내려온다. side: 서 있으면 양이 있는 쪽, 안고 있으면 0(아래)
 function lace(c, q, t, dt, small, side) {
@@ -544,7 +564,7 @@ function mist(c, L, t, dt, fall) {
 }
 // 6과 7이 방향을 바꿀 때마다 숫자에서 물방울 빛이 솟았다가 흩어져 떨어진다
 function puffs(c, q, P, t, dt, w, small) {
-  const L = q.puff ||= [], add = (p, n, up) => { for (let i = 0; i < n && L.length < (small ? 40 : 260); i++) { const big = random() < .26, a = rr(-.7, .7), v = w * rr(1.3, 3.6) * up; L.push({x: p.x + rr(-.42, .42) * w, y: p.y + rr(-.5, .5) * w, vx: sin(a) * v * .8, vy: -cos(a) * v, s: big ? w * rr(.6, 2) * (small ? 1.3 : 1) : w * rr(.05, .13) * (small ? 1.8 : 1), k: big ? floor(random() * 8) : -1, p: random() * 7, w: rr(90, 190), a: -random() * .16, l: rr(.8, 1.9)}); } };
+  const L = q.puff ||= [], add = (p, n, up) => { for (let i = 0; i < n && L.length < (small ? 40 : pace > 60 ? 110 : 260); i++) { const big = random() < .26, a = rr(-.7, .7), v = w * rr(1.3, 3.6) * up; L.push({x: p.x + rr(-.42, .42) * w, y: p.y + rr(-.5, .5) * w, vx: sin(a) * v * .8, vy: -cos(a) * v, s: big ? w * rr(.6, 2) * (small ? 1.3 : 1) : w * rr(.05, .13) * (small ? 1.8 : 1), k: big ? floor(random() * 8) : -1, p: random() * 7, w: rr(90, 190), a: -random() * .16, l: rr(.8, 1.9)}); } };
   P.forEach(p => { const v = (p.y - (p.py ?? p.y)) / dt; p.py = p.y; p.sv = (p.sv || 0) + (v - (p.sv || 0)) * min(1, dt * 12); const s = p.sv > w * .5 ? 1 : p.sv < -w * .5 ? -1 : 0; if (s && s !== p.dir) { if (p.dir) add(p, small ? 9 : 46, 1); p.dir = s; } p.run = (p.run || 0) + abs(p.sv) * dt; if (p.run > w * .12) { p.run = 0; add(p, small ? 1 : 3, .4); } });
   q.puff = mist(c, L, t, dt, w * 2.6);
 }
@@ -552,7 +572,7 @@ function sixDraw(c, q, t, small) {
   const m = min(W, H), h = m * .15, fz = h / .72, w = fz * .62, by = H * (small ? .6 : .75), bob = Math.tanh(sin(t / 1000 * PI / .95) * 2.6), x0 = W / 2 - min(W * .425, m * .62), step1 = w * 1.0;
   // 해에서 오는 따뜻한 빛을 사람에게도 살짝
   c.save(); c.globalCompositeOperation = 'soft-light'; const g = c.createLinearGradient(0, 0, W, H * .5); g.addColorStop(0, 'rgba(255,240,244,.26)'); g.addColorStop(1, 'rgba(190,226,228,.05)'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
-  const P = q.six ||= [0, 1].map(i => ({x: i ? W / 2 + min(W * .33, m * .5) : x0 + step1 * 3.05, y: by, vx: 0, vy: 0, seen: -1e9, m: null})), home = [x0 + step1 * 3.05, W / 2 + min(W * .33, m * .5)], dt = clamp((t - (q.sixT || t - 16)) / 1000, .001, .1); q.sixT = t;
+  const P = q.six ||= [0, 1].map(i => ({x: i ? W / 2 + min(W * .33, m * .5) : x0 + step1 * 3.05, y: by, vx: 0, vy: 0, seen: -1e9, m: null})), home = [x0 + step1 * 3.05, W / 2 + min(W * .33, m * .5)], dt = clamp((t - (q.sixT || t - 16)) / 1000, .001, .25); q.sixT = t;
   const ease = k => 1 - Math.pow(1 - k, dt * 60), lim = y => clamp(y, h * .52, H - h * .52);
   // 방금 본 손만 쓰고, 한 손이 두 번 잡히면 하나로 친다
   let hs = small ? [] : hands.filter(o => o.l && t - o.seen < 1).sort((a, b) => a.mx - b.mx); if (hs.length > 1 && hypot(hs[0].mx - hs[1].mx, hs[0].y - hs[1].y) < hs[0].s * .9) hs = hs.slice(0, 1);
@@ -573,17 +593,30 @@ function sixDraw(c, q, t, small) {
 }
 // 아기 양이 6 과 7 의 머리 위를 폴짝폴짝 건너다닌다. 손이 움직이면 발밑의 숫자를 따라간다
 function hopLamb(c, q, P, h, t, small) {
-  if (!IMG.hopper) return; const m = min(W, H), s = m * (small ? .3 : .215), o = q.hop ||= {i: 0, k: 1, rest: 0, d: 1, t}, dt = clamp((t - o.t) / 1000, .001, .1), top = p => p.y - h * .5 + m * .004; o.t = t;
-  if (o.k >= 1) { o.rest += dt; if (o.rest > .38) { o.rest = 0; o.k = 0; o.i = 1 - o.i; } } else o.k = min(1, o.k + dt / .72);
-  const A0 = P[1 - o.i], B0 = P[o.i], k = o.k, air = k < 1, dir = P[1].x >= P[0].x === (o.i === 1) ? 1 : -1, x = A0.x + (B0.x - A0.x) * (k * k * (3 - 2 * k) * .35 + k * .65), arc = max(m * .13, abs(top(A0) - top(B0)) * .35), y = top(A0) + (top(B0) - top(A0)) * k - 4 * k * (1 - k) * arc;
-  // 뛰기 전에 몸을 낮추고, 내려앉으며 살짝 눌렸다 편다. 앉아 있을 때 다음 갈 쪽으로 돌아선다
-  const want = air ? dir : -dir, sit = air ? 0 : o.rest < .14 ? sin(o.rest / .14 * PI) * .13 : o.rest > .26 ? (o.rest - .26) / .12 * .12 : 0, st = air ? sin(k * PI) * .05 : 0; if (air || o.rest > .16) o.d += (want - o.d) * min(1, dt * 16);
-  const d = abs(o.d) < .3 ? (o.d < 0 ? -.3 : .3) : o.d; c.save(); c.translate(clamp(x, s * .45, W - s * .45), max(y, s * 1.02)); c.scale(d, 1); c.rotate(air ? -.3 * cos(k * PI) : 0); c.scale(1 + sit * .7 - st, 1 - sit + st); c.shadowColor = 'rgba(40,45,60,.34)'; c.shadowBlur = small ? 0 : m * .014; c.shadowOffsetY = m * .005; c.drawImage(IMG.hopper, -s / 2, -s * .985, s, s * IMG.hopper.height / IMG.hopper.width); c.restore();
+  if (!IMG.hopper) return; const m = min(W, H), s = m * (small ? .27 : .17), o = q.hop ||= {i: 0, k: 1, rest: 0, d: 1, T: .42, up: -1, beat: -1e9, t}, dt = clamp((t - o.t) / 1000, .001, .25), top = p => p.y - h * .5 + m * .004; o.t = t;
+  // 두 숫자의 높낮이가 뒤바뀌는 순간이 박자. 올라간 쪽으로 바로 뛴다. 손이 가만히 있으면 혼자 천천히 논다
+  const gap = P[1].y - P[0].y, up = gap > m * .035 ? 0 : gap < -m * .035 ? 1 : o.up, go = (i, T) => { o.from = 1 - i; o.i = i; o.k = 0; o.rest = 0; o.T = T; };
+  if (up !== o.up) { if (o.up >= 0) { o.beat = t; if (o.k >= 1 ? o.i !== up : o.i !== up && o.k > .6) go(up, .36); } o.up = up; }
+  if (o.k < 1) o.k = min(1, o.k + dt / o.T); else { o.rest += dt; if (t - o.beat < 1500 && !small) { if (o.i !== o.up && o.rest > .05) go(o.up, .36); } else if (o.rest > .55) go(1 - o.i, .5); }
+  const A0 = P[1 - o.i], B0 = P[o.i], k = o.k, air = k < 1, dir = P[1].x >= P[0].x === (o.i === 1) ? 1 : -1, x = A0.x + (B0.x - A0.x) * k, ya = top(A0), yb = top(B0), f = faces[0];
+  // 얼굴을 가리지 않게 머리 위로 넘어간다
+  const over = f && (f.x - A0.x) * (f.x - B0.x) < 0 ? (ya + yb) / 2 - (f.ty - f.h * .3) : 0, arc = max(m * .12, over), y = ya + (yb - ya) * k - 4 * k * (1 - k) * arc;
+  const want = air ? dir : -dir, sit = air ? 0 : o.rest < .12 ? sin(o.rest / .12 * PI) * .15 : 0; if (air || o.rest > .16) o.d += (want - o.d) * min(1, dt * 22);
+  const d = abs(o.d) < .3 ? (o.d < 0 ? -.3 : .3) : o.d, st = air ? sin(k * PI) * .06 : 0; c.save(); c.translate(clamp(x, s * .45, W - s * .45), max(y, s * 1.02)); c.scale(d, 1); c.rotate(air ? -.34 * cos(k * PI) : 0); c.scale(1 + sit * .7 - st, 1 - sit + st); c.shadowColor = 'rgba(40,45,60,.34)'; c.shadowBlur = small ? 0 : m * .014; c.shadowOffsetY = m * .005; c.drawImage(IMG.hopper, -s / 2, -s * .985, s, s * IMG.hopper.height / IMG.hopper.width); c.restore();
 }
 // ---------- angel: 등 뒤 깃털 날개, 뛰노는 아기 양, 하얀 반짝이
 const GLINT = (() => { const [c, x] = mk(96, 96); x.translate(48, 48); const g = x.createRadialGradient(0, 0, 0, 0, 0, 46); g.addColorStop(0, 'rgba(255,255,255,.7)'); g.addColorStop(.35, 'rgba(255,250,255,.18)'); g.addColorStop(1, 'rgba(255,250,255,0)'); x.fillStyle = g; x.fillRect(-48, -48, 96, 96); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4, r = i % 2 ? 5 : 44; x[i ? 'lineTo' : 'moveTo'](cos(a) * r, sin(a) * r); } x.fill(); return c; })();
 // 고르게 흩어진 자리 (황금비 수열)
 const DOTS = Array.from({length: 64}, (_, i) => ({x: (i * .754877 + .13) % 1, y: (i * .569840 + .41) % 1, s: .014 + .03 * Math.pow((i * .381966) % 1, 2.2), p: i * 2.4, v: .7 + (i * .618) % 1 * .9}));
+// 양쪽 아래에 한 마리씩, 발끝까지 화면 안에. 같은 박자로 천천히 떠 있다
+function lambs(c, t, small, q) {
+  const m = min(W, H); for (const [side, k] of [[-1, .34], [1, .27]]) { if (side > 0 && q?.hk > 0) continue; // 오른쪽 양은 품으로 뛰어간다
+   
+    const s = m * k * (small ? 1.1 : 1), h = s * 700 / 553, x = W / 2 + side * (W / 2 - s * .5 - m * (small ? -.02 : .012)), y = H * (small ? .8 : 1) - m * (side > 0 ? .05 : .03) - (sin(t / 1500) + 1) * m * .008; c.save(); c.translate(x, y);
+    c.save(); c.scale(1, .17); const g = c.createRadialGradient(0, 0, 0, 0, 0, s * .62); g.addColorStop(0, 'rgba(255,255,255,.5)'); g.addColorStop(.6, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * .62, 0, 7); c.fill(); c.restore();
+    c.scale(-side, 1); c.shadowColor = 'rgba(80,80,110,.3)'; c.shadowBlur = small ? 0 : m * .014; c.shadowOffsetY = m * .004; c.drawImage(IMG.lambkin, -s / 2, -h * 671 / 700, s, h); c.restore();
+  }
+}
 // 아주 약한 눈: 작고 흐린 눈송이가 천천히. 절반은 사람 뒤, 절반은 앞에서 내린다
 function snow(c, t, small, front) {
   const m = min(W, H), f = faces[0], T = t / 1000; c.save(); for (let i = front ? 1 : 0; i < (small ? 24 : 52); i += 2) {
@@ -600,8 +633,8 @@ function angelBack(c, t, small) {
     for (const s of [-1, 1]) { c.save(); c.translate(x, y); c.rotate(f.roll * .35 - s * (lift + flap)); c.scale(k * 1.12, k * (1 + flap * .6)); c.shadowColor = 'rgba(80,80,110,.42)'; c.shadowBlur = small ? 0 : m * .02; c.shadowOffsetY = m * .006; s < 0 ? c.drawImage(IMG.wing, 0, 0, 754, 760, -746, -450, 754, 760) : c.drawImage(IMG.wing, 738, 0, 734, 760, -8, -450, 734, 760); c.restore(); }
   }
 }
-function angelFront(c, t, small) {
-  if (!hasMask) snow(c, t, small, false); dreamy(c, t, small); snow(c, t, small, true);
+function angelFront(c, q, t, small) {
+  if (!hasMask) snow(c, t, small, false); lambs(c, t, small, q); dreamy(c, t, small); snow(c, t, small, true);
 }
 // 뽀얀 빛과 흩어진 반짝임. angel 과 last candle 이 같이 쓴다
 function dreamy(c, t, small) {
@@ -743,11 +776,11 @@ function draw(c, q, t, small) {
   if (e.me) meDraw(c, q, t, small);
   if (e.year) yearDraw(c, small);
   if (e.six) sixDraw(c, q, t, small);
-  if (e.angel) angelFront(c, t, small);
+  if (e.angel) angelFront(c, q, t, small);
   if (e.candle) candleDraw(c, q, t, small);
   if (e.plume) plumes(c, q, t, small);
   if (e.merry) merryFront(c, q, t, small);
-  if (e.hug) hugDraw(c, q, t, small);
+  if (e.hug) hugDraw(c, q, t, small); if (e.pet) petDraw(c, q, t, small);
   for (const s of q.fx) { c.globalAlpha = clamp(s.t * 2, 0, 1); c.fillStyle = s.c; c.beginPath(); c.arc(s.x, s.y, s.r, 0, 7); c.fill(); } c.globalAlpha = 1;
   if (!small) grain(c, t); if (!small && !e.save) mark(c, e);
 }
@@ -887,13 +920,15 @@ function grain(c, t) {
   const g = A.grain * 2; if (!g) return; const f = floor(t / 70), z = W / 810 * 1.7, n = NOISE[f % 4]; c.save(); c.imageSmoothingEnabled = true; const p = c.createPattern(n, 'repeat'); c.translate(-((f * 97) % 256) * z, -((f * 61) % 256) * z); c.scale(z, z); c.fillStyle = p;
   c.globalCompositeOperation = 'overlay'; c.globalAlpha = min(1, .062 * g); c.fillRect(0, 0, W / z + 256, H / z + 256); c.globalCompositeOperation = 'source-over'; c.globalAlpha = .006 * g; c.fillRect(0, 0, W / z + 256, H / z + 256); c.restore();
 }
+// 주소 끝에 ?fps 를 붙이면 속도를 보여 준다
+const FPS = /[?&]fps/.test(location.search); let fpsAt = 0; function fpsShow(t) { if (t - fpsAt < 500) return; fpsAt = t; let d = $('fps'); if (!d) { d = document.createElement('div'); d.id = 'fps'; d.style.cssText = 'position:fixed;left:8px;top:64px;z-index:99;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.6);color:#fff;font:12px/1.4 -apple-system,sans-serif;pointer-events:none'; document.body.append(d); } d.textContent = `${round(1000 / pace)} fps · hand ${handMs.length ? round(mid(handMs)) : '-'}ms ${handGPU() ? 'GPU' : 'CPU'} · ${W}x${H}`; }
 function loop(id) {
-  if (id !== run) return; requestAnimationFrame(() => loop(id)); const t = performance.now(); if (t - last < (live && !face ? 80 : 15)) return; last = t; if (!grab()) return;
+  if (id !== run) return; requestAnimationFrame(() => loop(id)); const t = performance.now(); if (t - last < (live && !face ? 80 : 15)) return; pace += (min(400, t - last) - pace) * .08; last = t; if (!grab()) return;
   if (live) { tick++; try { track(t); } catch (e) { if (tick < 5) console.warn(e); } beautify(); webcam(); if (flashOn && (firing || t < peekT)) flashLook(bx); }
   const go = (q, c, small) => { const dt = min(small ? .12 : .05, (t - (q.last || t - 16)) / 1000); q.last = t; step(q, dt, t, small); if (q.e.blue) blueprint(); draw(c, q, t, small); };
   const raw = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(base, 0, 0, c.canvas.width, c.canvas.height); };
   if (gridOn) { if (live) { const L = [0, 1, 2].slice(0, S.length).map(() => turn++ % S.length); if (hasMask && L.some(i => behind(S[i].e))) cutPerson(); for (const i of L) go(S[i], tc[i], true); } else tc.forEach(raw); }
-  else if (live) { const e = S[cur].e; if (hasMask && (behind(e) || S[cur].v?.cut === 1)) cutPerson(); go(S[cur], cx, false); } else raw(cx);
+  else if (live) { if (FPS) fpsShow(t); const e = S[cur].e; if (hasMask && (behind(e) || S[cur].v?.cut === 1)) cutPerson(); go(S[cur], cx, false); } else raw(cx);
 }
 
 // ---------- 화면 이동
@@ -904,7 +939,7 @@ let wantCam = false;
 function open(k) {
   key = k; B = BOOTHS[k]; stop(); lucky = null; cur = 0; busy = false; 
   $('bname').textContent = B.name.length > 12 ? B.name : "Yura's Photo Booth : " + B.name; $('gt').textContent = B.gate; $('help').hidden = $('count').hidden = true; waitStep = ''; $('wait').hidden = true; $('shot').disabled = $('flip').disabled = true;
-  $('tiles').innerHTML = B.fx.map((e, i) => `<div class="tile"><canvas></canvas><span class="pill">${e.name}</span><button data-i="${i}" aria-label="${e.name}"></button>${e.help ? `<button class="q" data-q="${i}" aria-label="${e.name} 설명">?</button>` : ''}</div>`).join(''); $('tiles').dataset.n = B.fx.length <= 4 ? 4 : B.fx.length === 5 ? 5 : B.fx.length <= 6 ? 6 : B.fx.length === 7 ? 7 : B.fx.length > 9 ? 10 : 9; tc = [...document.querySelectorAll('.tile canvas')].map(c => c.getContext('2d'));
+  $('tiles').innerHTML = B.fx.map((e, i) => `<div class="tile"><canvas></canvas><span class="pill">${e.name}</span><button data-i="${i}" aria-label="${e.name}"></button>${e.help ? `<button class="q" data-q="${i}" aria-label="${e.name} 설명">?</button>` : ''}</div>`).join(''); $('tiles').dataset.n = B.fx.length <= 4 ? 4 : B.fx.length === 5 ? 5 : B.fx.length <= 6 ? 6 : B.fx.length === 7 ? 7 : B.fx.length === 8 ? 8 : B.fx.length > 9 ? 10 : 9; tc = [...document.querySelectorAll('.tile canvas')].map(c => c.getContext('2d'));
   size(innerHeight > innerWidth); reset(); tuneReset(); toGrid(true); $('gate').hidden = false; gateMsg(flag() === k ? '카메라가 허용됐어요. 한 번만 더 눌러 주세요' : '카메라를 켜면 바로 시작돼요'); flag('');
   tray(); show('booth'); getFiles().catch(() => {}); imgReady(k).catch(() => {}); if (wantCam) { wantCam = false; $('cam').onclick(); }
 }
