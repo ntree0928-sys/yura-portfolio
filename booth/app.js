@@ -13,7 +13,7 @@ const HATS = {lamb: {wrap: 1}, helmet: {ext: 2.05, off: .45, k: .5}, dhat: {phot
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
-    name: 'Angel of Sheep 2027ver.', card: 'Angel of Sheep', tag: 'NEW', year: '2027 with u', gate: 'Happy New Year', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lamb', 'feather', 'spark', 'can26', 'can27', 'pool', 'flame'],
+    name: 'Angel of Sheep 2027ver.', card: 'Angel of Sheep', tag: 'NEW', year: '2027', gate: 'Happy New Year', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lamb', 'feather', 'spark', 'can26', 'can27', 'pool', 'flame'],
     items: ['lucky money', 'true love', 'good sleep', 'dream job', 'glow up', 'travel', 'good news', 'sweet life', '777'], foot: 'Happy New Year with Angel of Sheep',
     fx: [
       {name: 'angel', angel: 1, help: '어깨까지 나오게 조금 멀리서 찍으면 날개가 활짝 보여요'},
@@ -52,7 +52,7 @@ function sprite(c, k, i, x, y, size, rot = 0) {
 
 // ---------- 첫 화면 카드
 const soonCard = f => `<div class="card soon"><img src="img/${f}.webp?3" alt=""><p>곧 열려요</p></div>`; // soon: 1 을 지우면 다시 열린다
-const cards = Object.entries(BOOTHS).map(([k, b]) => b.soon ? soonCard('soon_' + k) : `<button class="card${b.year ? ' open' : ''}" data-go="${k}" style="--k:${b.bg}"><img src="img/thumb_${k}.jpg?6" alt="">${b.year ? `<i class="yr">${b.year}</i>` : ''}${b.tag ? `<b>${b.tag}</b>` : ''}<span class="pill">${b.card || b.name}</span></button>`);
+const cards = Object.entries(BOOTHS).map(([k, b]) => b.soon ? soonCard('soon_' + k) : `<button class="card${b.year ? ' open' : ''}" data-go="${k}" style="--k:${b.bg}"><img src="img/thumb_${k}.jpg?6" alt="">${b.year ? `<img class="yr" src="img/y2027.webp" alt="${b.year}">` : ''}${b.tag ? `<b>${b.tag}</b>` : ''}<span class="pill">${b.card || b.name}</span></button>`);
 cards.push(soonCard('soon')); $('grid').innerHTML = cards.join('');
 
 // ---------- 추적 모델
