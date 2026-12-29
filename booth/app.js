@@ -515,9 +515,9 @@ function hugDraw(c, q, t, small) {
   // 두 손이 몸 앞에 모이면 바로, 한 손만 보이면 가슴 한가운데에 있을 때만
   const pose = small ? (t % 7000) > 2600 : near.length > 1 || near.length === 1 && abs(near[0].x - f.x) < f.w * .8; q.hw = clamp((q.hw || 0) + (pose ? dt / .35 : -dt / .9), 0, 1); if (q.hw >= 1) q.hug = true; else if (q.hw <= 0) q.hug = false;
   if (!small && q.poke) { q.keep = !q.keep && !q.hug; if (!q.keep) q.hug = false; } q.poke = false; const on = q.hug || q.keep;
-  q.hk = clamp((q.hk || 0) + (on ? dt : -dt) / .75, 0, 1); const k = q.hk, ez = k * k * (3 - 2 * k), w1 = clamp(min(f.w * 2.4, (H - chin) * 1.5), m * .42, W * .96) * A.size, h1 = w1 * 727 / 827;
+  q.hk = clamp((q.hk || 0) + (on ? dt : -dt) / .75, 0, 1); const k = q.hk, ez = k * k * (3 - 2 * k), w1 = clamp(min(f.w * 3.12, (H - chin) * 1.85), m * .5, W * 1.12) * A.size, h1 = w1 * 727 / 827;
   // 품: 손이 보이면 손 높이에, 아니면 가슴 높이에
-  const tx = clamp(near.length ? near.reduce((s, o) => s + o.x, 0) / near.length * .4 + f.x * .6 : f.x, w1 * .42, W - w1 * .42), ty = clamp(near.length ? near.reduce((s, o) => s + o.y, 0) / near.length : chin + f.h * .95, chin + h1 * .56, max(chin + h1 * .56, H - h1 * .2)), go = min(1, dt * 6);
+  const tx = clamp(near.length ? near.reduce((s, o) => s + o.x, 0) / near.length * .4 + f.x * .6 : f.x, w1 * .42, W - w1 * .42), ty = clamp(near.length ? near.reduce((s, o) => s + o.y, 0) / near.length : chin + f.h * .95, chin + h1 * .58, max(chin + h1 * .58, H - h1 * .2)), go = min(1, dt * 6);
   if (!on && k <= 0 || q.gx == null) { q.gx = tx; q.gy = ty; } else { q.gx += (tx - q.gx) * go; q.gy += (ty - q.gy) * go; }
   const s0 = m * (small ? .44 : .38) * A.size, sh0 = s0 * 671 / 553, x0 = W - s0 * .56, y0 = H * (small ? .84 : 1) - m * .035 - (sin(t / 1500) + 1) * m * .008, br = 1 + .008 * sin(t / 620), L = q.hd ||= [];
   c.save(); if (k < 1) { // 발치에 서 있다가 폴짝 뛰어오른다
