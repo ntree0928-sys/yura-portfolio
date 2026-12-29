@@ -13,7 +13,7 @@ const HATS = {lamb: {wrap: 1}, lambcap: {hood: 1}, helmet: {ext: 2.05, off: .45,
 const MONEY = [['note', 6, .92], ['coin', 3, .34], ['pouch', 2, .6]], DRAW = [['plan', 5, .95], ['tool', 2, .7], ['foam', 6, .07]];
 const BOOTHS = {
   bok: {
-    name: 'Angel of Sheep 2027ver.', card: 'Angel of Sheep', tag: 'NEW', year: '2027', gate: 'Happy New Year', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lambcap', 'lambie', 'hug', 'hopper', 'heart', 'feather', 'spark', 'can26', 'can27', 'pool', 'flame'],
+    name: 'Angel of Sheep 2027ver.', card: 'Angel of Sheep', tag: 'NEW', year: '2027', gate: 'Happy New Year', bg: '#4aa3a9', accent: '#85ced1', img: ['wing', 'lambkin', 'lambcap', 'lining', 'lambie', 'hug', 'hughead', 'hopper', 'heart', 'feather', 'spark', 'can26', 'can27', 'pool', 'flame'],
     items: ['lucky money', 'true love', 'good sleep', 'dream job', 'glow up', 'travel', 'good news', 'sweet life', '777'], foot: 'Happy New Year with Angel of Sheep',
     fx: [
       {name: 'angel', angel: 1, help: '어깨까지 나오게 조금 멀리서 찍으면 날개가 활짝 보여요'},
@@ -115,17 +115,19 @@ const bodyAt = (x, y) => { const i = floor(x / W * 256), j = floor(y / H * 256);
 let faces = [], hands = [], lucky = null, tick = 0, last = 0, hasMask = false;
 const PQ = .5; // 배경 더미는 반 크기로 쌓아 둔다
 const fresh = e => ({e, parts: [], fx: [], spawn: 0, bigT: 0, fill: 0, t: 0, born: new Map(), pile: null});
-let AR = '4:3', tall = true;
+let AR = '4:3', tall = true, turn2 = null; // turn2: 직접 고른 방향 (고르기 전에는 카메라를 따른다)
 const SIZES = {'1:1': [1080, 1080], '4:3': [1080, 810], '16:9': [1280, 720]};
 function size(portrait) {
-  tall = portrait; const [l, s] = AR === '4:3' && !portrait ? [1200, 900] : SIZES[AR]; [W, H] = portrait ? [s, l] : [l, s]; for (const c of [cv, base, person]) { c.width = W; c.height = H; }
+  portrait = turn2 ?? portrait; tall = portrait; const [l, s] = AR === '4:3' && !portrait ? [1200, 900] : SIZES[AR]; [W, H] = portrait ? [s, l] : [l, s]; for (const c of [cv, base, person]) { c.width = W; c.height = H; }
   const k = 480 / max(W, H), z = 400 / max(W, H); det.width = bp.width = round(W * k); det.height = bp.height = round(H * k); $('stage').style.setProperty('--ar', W / H);
+  for (const o of document.querySelectorAll('#turn button')) { o.setAttribute('aria-pressed', (o.dataset.t === 'p') === tall); o.disabled = AR === '1:1'; } for (const o of document.querySelectorAll('#ratio button')) { const [x, y] = o.dataset.r.split(':'); o.textContent = tall ? y + ':' + x : x + ':' + y; }
   for (const c of document.querySelectorAll('.tile canvas')) { c.width = round(W * z); c.height = round(H * z); }
 }
 for (const b of document.querySelectorAll('#ratio button')) b.onclick = () => {
   if (busy || rec?.state === 'recording' || b.dataset.r === AR) return; AR = b.dataset.r; for (const o of document.querySelectorAll('#ratio button')) o.setAttribute('aria-pressed', o === b);
   size(tall); const g = gridOn; reset(); toGrid(g);
 };
+for (const b of document.querySelectorAll('#turn button')) b.onclick = () => { const p = b.dataset.t === 'p'; if (busy || rec?.state === 'recording' || p === tall) return; turn2 = p; size(p); const g = gridOn; reset(); toGrid(g); };
 function reset() { faces = []; hands = []; hasMask = false; MASK.fill(0); S = B.fx.map(fresh); }
 
 // 모자용 머리 치수: 관자놀이 사이 폭(고개를 돌려도 그대로), 가운데, 기울기, 눈꺼풀까지 거리
@@ -241,6 +243,16 @@ function pinkDraw(c, q, t, small) {
 const LOST = ['저장 안 한 8시간', '계단 상세도 전부', '방금 고친 입면', '어제의 나', '레이어 정리한 것'];
 // 조끼는 사람 윤곽 안에만 입히고, 원래 옷의 주름과 앞으로 내려온 머리카락을 살린다
 // 이마 위쪽 기준점에서 머리카락 꼭대기까지의 거리
+// 모자 안감: 얼굴 윤곽만 남기고 모자와 얼굴 사이를 천으로 채운다. 윤곽 쪽은 살짝 그늘
+const [li, lix] = mk(405, 540), [lm, lmx] = mk(135, 180);
+function lining(c, f, k, dy, ox, oy, yw, small) {
+  if (!IMG.lining || !f.geo) return; const w2 = round(W / 2), h2 = round(H / 2); if (li.width !== w2 || li.height !== h2) { li.width = w2; li.height = h2; lm.width = round(W / 6); lm.height = round(H / 6); }
+  const oval = (x, s, z) => { x.setTransform(s, 0, 0, s, 0, 0); x.beginPath(); for (const [i, p] of f.geo[0].entries()) x[i ? 'lineTo' : 'moveTo'](f.x + (p[0] - f.x) * z, f.y + (p[1] - f.y) * z); x.closePath(); x.fill(); };
+  lmx.setTransform(1, 0, 0, 1, 0, 0); lmx.clearRect(0, 0, lm.width, lm.height); lmx.fillStyle = '#000'; oval(lmx, 1 / 6, .985);
+  lix.globalCompositeOperation = 'source-over'; lix.setTransform(1, 0, 0, 1, 0, 0); lix.clearRect(0, 0, w2, h2); lix.setTransform(.5, 0, 0, .5, 0, 0); lix.translate(f.tx + ox, f.ty + oy); lix.rotate(f.roll); lix.transform(1 - abs(yw) * .1, 0, 0, 1, yw * f.w * .1, 0); lix.drawImage(IMG.lining, -456 * k, dy - 617 * k, 882 * k, 1040 * k);
+  lix.globalCompositeOperation = 'source-atop'; lix.fillStyle = 'rgba(92,72,62,.075)'; for (let i = 0; i < 6; i++) oval(lix, .5, 1.02 + i * .03);
+  lix.setTransform(1, 0, 0, 1, 0, 0); lix.globalCompositeOperation = 'destination-out'; lix.imageSmoothingQuality = 'high'; lix.drawImage(lm, 0, 0, w2, h2); lix.globalCompositeOperation = 'source-over'; c.drawImage(li, 0, 0, W, H);
+}
 function crown(f) {
   let d = f.h * .24; if (hasMask) { const X = clamp(round(f.tx / W * 256), 1, 254); let y = clamp(round(f.ty / H * 256), 0, 255), miss = 0, last = y; for (; y > 0 && miss < 5; y--) { if (MASK[y * 256 + X] > .5) { last = y; miss = 0; } else miss++; } d = clamp(f.ty - last / 256 * H, f.h * .1, f.h * .42); }
   return f.crown = f.crown == null ? d : f.crown + (d - f.crown) * .12;
@@ -460,7 +472,7 @@ function plumes(c, q, t, small) {
   if (q.rain > 0 && (q.rn -= dt) <= 0) { q.rain--; q.rn = rr(.04, .2); const s = rr(.04, .125); add(-m * rr(.05, .12), m * s, 1.5 + s * 7 + rr(0, .6)); }
   c.save(); c.shadowColor = 'rgba(70,65,95,.26)'; for (const o of L) {
     o.a += dt; const sw = sin(t / 1000 * o.w * 1.5 + o.p); o.vx += (sw * m * .075 * o.sw * Math.sqrt(o.g) - o.vx) * min(1, dt * 2.2); o.vy += (m * (.062 + .03 * abs(sw)) * o.g - o.vy) * min(1, dt * 2.4); o.x += o.vx * dt; o.y += o.vy * dt;
-    const near = f && hypot((o.x - f.x) / f.w, (o.y - f.y) / f.h) < .52; o.al = (o.al ?? (near ? .15 : 1)) + ((near ? .15 : 1) - (o.al ?? 1)) * min(1, dt * 5); c.globalAlpha = min(1, o.a * 2.5) * o.al * .96; c.save(); c.translate(o.x, o.y); c.rotate(o.r + sw * .55); c.scale(o.fl * (.72 + .28 * cos(t / 1000 * o.w + o.p)), 1); c.shadowBlur = small ? 0 : o.s * .1; c.shadowOffsetY = o.s * .04; c.drawImage(IMG.feather, o.k * 200, 0, 200, 200, -o.s / 2, -o.s / 2, o.s, o.s); c.restore();
+    o.al = f ? clamp((hypot((o.x - f.x) / f.w, (o.y - f.y) / f.h) - o.s / f.w * .4 - .5) / .16, 0, 1) : 1; c.globalAlpha = min(1, o.a * 2.5) * o.al * .96; c.save(); c.translate(o.x, o.y); c.rotate(o.r + sw * .55); c.scale(o.fl * (.72 + .28 * cos(t / 1000 * o.w + o.p)), 1); c.shadowBlur = small ? 0 : o.s * .1; c.shadowOffsetY = o.s * .04; c.drawImage(IMG.feather, o.k * 200, 0, 200, 200, -o.s / 2, -o.s / 2, o.s, o.s); c.restore();
   } c.restore(); q.pl = L.filter(o => o.y < H + m * .1);
 }
 // ---------- hug me: 발치에 선 아기 양. 두 손을 가슴 앞에 모으면 날개를 달고 품에 안긴다. 내 진짜 손은 양 위로 올라온다
@@ -471,9 +483,10 @@ function overHands(c, L) {
   for (const h of L) { const l = h.l, u = hypot(l[9][0] - l[0][0], l[9][1] - l[0][1]), pw = max(u, hypot(l[5][0] - l[17][0], l[5][1] - l[17][1]) * 1.1), line = (ps, w) => { hmx.lineWidth = w; hmx.beginPath(); ps.forEach((p, i) => hmx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); hmx.stroke(); };
     hmx.beginPath(); [0, 1, 2, 5, 9, 13, 17].forEach((n, i) => hmx[i ? 'lineTo' : 'moveTo'](l[n][0], l[n][1])); hmx.closePath(); hmx.fill(); line([l[0], l[1], l[2], l[5], l[9], l[13], l[17], l[0]], pw * .22);
     line([l[1], l[2], l[3], l[4]], pw * .23); for (const n of [5, 9, 13, 17]) line([l[n], l[n + 1], l[n + 2], l[n + 3]], pw * (n === 17 ? .17 : .2));
-    const ex = (l[0][0] - l[9][0]) / (u || 1), ey = (l[0][1] - l[9][1]) / (u || 1); line([[l[0][0] - ex * pw * .1, l[0][1] - ey * pw * .1], [l[0][0] + ex * pw * .55, l[0][1] + ey * pw * .55]], pw * .56); }
+    // 손목에서 소매까지: 양 밖으로 나갈 만큼 길게, 점점 굵게
+    const ex = (l[0][0] - l[9][0]) / (u || 1), ey = (l[0][1] - l[9][1]) / (u || 1), at = (d, s) => [l[0][0] + ex * pw * d - ey * pw * s, l[0][1] + ey * pw * d + ex * pw * s]; line([at(-.1, 0), at(.4, 0)], pw * .56); hmx.beginPath(); [at(.1, -.3), at(.75, -.5), at(3.4, -.72), at(3.4, .72), at(.75, .5), at(.1, .3)].forEach((p, i) => hmx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); hmx.closePath(); hmx.fill(); }
   // 줄였다 키워서 가장자리를 부드럽게 (사파리는 캔버스 필터가 없다)
-  hsx.globalCompositeOperation = 'copy'; hsx.imageSmoothingQuality = 'high'; hsx.drawImage(hm, 0, 0, hs.width, hs.height); hcx.globalCompositeOperation = 'copy'; hcx.imageSmoothingQuality = 'high'; hcx.drawImage(base, 0, 0, w2, h2); hcx.globalCompositeOperation = 'destination-in'; hcx.drawImage(hs, 0, 0, w2, h2); c.drawImage(hc2, 0, 0, W, H);
+  hsx.globalCompositeOperation = 'copy'; hsx.imageSmoothingQuality = 'high'; hsx.drawImage(hm, 0, 0, hs.width, hs.height); hcx.globalCompositeOperation = 'copy'; hcx.imageSmoothingQuality = 'high'; hcx.drawImage(base, 0, 0, w2, h2); hcx.globalCompositeOperation = 'destination-in'; hcx.drawImage(hs, 0, 0, w2, h2); if (hasMask) hcx.drawImage(mc, 0, 0, w2, h2); c.drawImage(hc2, 0, 0, W, H);
 }
 function hugDraw(c, q, t, small) {
   if (!IMG.hug || !IMG.lambkin) return; const m = min(W, H), f = main(), dt = clamp((t - (q.ht || t - 16)) / 1000, .001, .1), chin = f.y + f.h * .5; q.ht = t;
@@ -481,7 +494,7 @@ function hugDraw(c, q, t, small) {
   // 두 손이 몸 앞에 모이면 바로, 한 손만 보이면 가슴 한가운데에 있을 때만
   const pose = small ? (t % 7000) > 2600 : near.length > 1 || near.length === 1 && abs(near[0].x - f.x) < f.w * .8; q.hw = clamp((q.hw || 0) + (pose ? dt / .35 : -dt / .9), 0, 1); if (q.hw >= 1) q.hug = true; else if (q.hw <= 0) q.hug = false;
   if (!small && q.poke) { q.keep = !q.keep && !q.hug; if (!q.keep) q.hug = false; } q.poke = false; const on = q.hug || q.keep;
-  q.hk = clamp((q.hk || 0) + (on ? dt : -dt) / .75, 0, 1); const k = q.hk, ez = k * k * (3 - 2 * k), w1 = clamp(f.w * 2.15, m * .5, W * .96) * A.size, h1 = w1 * 727 / 827;
+  q.hk = clamp((q.hk || 0) + (on ? dt : -dt) / .75, 0, 1); const k = q.hk, ez = k * k * (3 - 2 * k), w1 = clamp(f.w * 2.4, m * .5, W * .96) * A.size, h1 = w1 * 727 / 827;
   // 품: 손이 보이면 손 높이에, 아니면 가슴 높이에
   const tx = clamp(near.length ? near.reduce((s, o) => s + o.x, 0) / near.length * .4 + f.x * .6 : f.x, w1 * .42, W - w1 * .42), ty = clamp(near.length ? near.reduce((s, o) => s + o.y, 0) / near.length : chin + f.h * .95, chin + h1 * .47, max(chin + h1 * .47, H - h1 * .2)), go = min(1, dt * 6);
   if (!on && k <= 0 || q.gx == null) { q.gx = tx; q.gy = ty; } else { q.gx += (tx - q.gx) * go; q.gy += (ty - q.gy) * go; }
@@ -491,7 +504,8 @@ function hugDraw(c, q, t, small) {
     c.translate(x, y + sh0 * .5); c.rotate(-sin(e * PI) * .12); { const z = 1 + ez * .45; c.scale(-z, z); } c.shadowColor = 'rgba(50,40,50,.28)'; c.shadowBlur = small ? 0 : m * .016; c.shadowOffsetY = m * .004; c.drawImage(IMG.lambkin, -s0 / 2, -sh0, s0, s0 * 700 / 553); }
   c.restore(); if (k > .25) {
     const a = clamp((k - .3) * 2.4, 0, 1), z = .72 + .28 * ez + sin(clamp((k - .5) * 2, 0, 1) * PI) * .035; c.save(); c.globalAlpha = a; c.translate(q.gx, q.gy); c.rotate((f.roll || 0) * .25 + sin(t / 900) * .008); c.scale(z, z * br); c.shadowColor = 'rgba(40,30,40,.42)'; c.shadowBlur = small ? 0 : m * .026; c.shadowOffsetY = m * .01; c.drawImage(IMG.hug, -w1 * .53, -h1 * .66, w1, h1); c.restore();
-    if (!small && a > .6 && near.length) overHands(c, near.map(o => o.h));
+    // 손과 팔은 양 몸 위로, 양 얼굴은 다시 그 앞으로
+    if (!small && a > .6 && near.length) { overHands(c, near.map(o => o.h)); if (IMG.hughead) { c.save(); c.translate(q.gx, q.gy); c.rotate((f.roll || 0) * .25 + sin(t / 900) * .008); c.scale(z, z * br); c.drawImage(IMG.hughead, -w1 * .53 + 90 / 827 * w1, -h1 * .66 + 90 / 727 * h1, w1 * 390 / 827, h1 * 245 / 727); c.restore(); } }
   }
   // 안기는 순간 작은 빛이 흩어진다
   if (on && k > .3 && k < .8) for (let i = 0; i < (small ? 1 : 4) && L.length < 90; i++) { const big = random() < .3; L.push({x: q.gx + rr(-.5, .5) * w1, y: q.gy - rr(-.1, .7) * h1, vx: rr(-.06, .06) * m, vy: rr(-.1, .02) * m, s: big ? m * rr(.04, .1) : m * rr(.007, .015), k: big ? floor(random() * 8) : -1, p: random() * 7, w: rr(90, 190), a: 0, l: rr(.8, 1.8)}); }
@@ -500,7 +514,7 @@ function hugDraw(c, q, t, small) {
 // ---------- little lamb: 옆에 선 아기 양이랑 한 장. 바라봐 주면 좋아서 폴짝거린다
 function petDraw(c, q, t, small) {
   if (!IMG.lambie) return; const m = min(W, H), f = main(), dt = clamp((t - (q.ht || t - 16)) / 1000, .001, .1), s = m * (small ? .56 : .5) * A.size, h = s * IMG.lambie.height / IMG.lambie.width, x = W - s * .56 + A.x * W * .5, y = H * (small ? .86 : 1) - m * .012 - A.y * H * .5; q.ht = t;
-  const j = q.lk?.s > .6 ? 1 : 0; q.joy = (q.joy || 0) + (j - (q.joy || 0)) * min(1, dt * 4); const up = Math.pow(abs(sin(t / 230)), 1.3) * m * .022 * q.joy, br = 1 + .008 * sin(t / 620) - .02 * q.joy * (1 - abs(sin(t / 230)));
+  const j = t < (q.lk?.until || 0) ? 1 : 0; q.joy = (q.joy || 0) + (j - (q.joy || 0)) * min(1, dt * 4); const up = Math.pow(abs(sin(t / 230)), 1.3) * m * .022 * q.joy, br = 1 + .008 * sin(t / 620) - .02 * q.joy * (1 - abs(sin(t / 230)));
   c.save(); c.translate(x - s * .04, y - m * .006); c.scale(1, .13); const g = c.createRadialGradient(0, 0, 0, 0, 0, s * .52); g.addColorStop(0, 'rgba(50,40,45,.34)'); g.addColorStop(1, 'rgba(50,40,45,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, s * .52, 0, 7); c.fill(); c.restore();
   c.save(); c.translate(x, y - up); c.rotate(sin(t / 1300) * .008); c.scale(1, br); c.shadowColor = 'rgba(50,40,50,.28)'; c.shadowBlur = small ? 0 : m * .016; c.shadowOffsetY = m * .004; c.drawImage(IMG.lambie, -s / 2, -h, s, h); c.restore();
   lace(c, q, t, dt, small, x > f.x ? 1 : -1);
@@ -510,7 +524,7 @@ function lace(c, q, t, dt, small, side) {
   if (!IMG.heart) return; const m = min(W, H), f = faces[0], o = q.lk ||= {n: 0, s: 0, at: 0, L: []}; let see = small ? t % 7000 > 1500 : isPhoto;
   if (!small && !isPhoto && f && f.pit != null) {
     const now = [f.yaw, f.iris, f.pit, f.open]; if (!o.b || o.n < .6) { o.b = o.b ? o.b.map((v, i) => v + (now[i] - v) * .2) : now; o.n += dt; }
-    const [dy, di, dp, dn] = now.map((v, i) => v - o.b[i]), c1 = (v, k) => clamp(v / k, -.4, 1.2), sc = side ? c1(dy * side, .17) + c1(di * side, .11) + c1(dp, .075) + min(.5, c1(-dn, .13)) : c1(dp, .06) + min(.7, c1(-dn, .1)) + .3 * abs(c1(dy, .2)); o.s = clamp(o.s + (sc > .95 || side && f.yaw * side > .34 ? dt / .25 : -dt / .5), 0, 1); see = o.s > .6;
+    const [dy, di, dp, dn] = now.map((v, i) => v - o.b[i]), c1 = (v, k) => clamp(v / k, -.4, 1.2), sc = side ? c1(dy * side, .17) + c1(di * side, .11) + c1(dp, .075) + min(.5, c1(-dn, .13)) : c1(dp, .06) + min(.7, c1(-dn, .1)) + .3 * abs(c1(dy, .2)); o.s = clamp(o.s + (sc > .95 || side && f.yaw * side > .34 ? dt / .25 : -dt / .5), 0, 1); if (o.s > .6) o.until = t + 4500; see = t < (o.until || 0);
     // 평소 자세를 천천히 익힌다. 바라보는 동안에는 거의 멈춘다
     const k = min(1, dt / (o.s > .2 ? 30 : 4)); o.b = o.b.map((v, i) => v + (now[i] - v) * k);
   }
@@ -760,9 +774,9 @@ function draw(c, q, t, small) {
       if (!f.hw) continue; const k = f.hw * 1.03 / 134 * A.size, up = crown(f); c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.hr); c.translate(clamp(f.yaw, -.7, .7) * -f.w * .1, -up);
       c.transform(1 - abs(clamp(f.yaw, -.7, .7)) * .12, 0, 0, 1, 0, 0); if (sh) { c.shadowColor = 'rgba(30,20,20,.42)'; c.shadowBlur = f.w * .055; c.shadowOffsetY = f.w * .03; }
       c.drawImage(IMG[e.hat], -176 * k, -37 * k, 352 * k, 250 * k); c.restore(); shade(c, 0, 0); continue; }
-    // 양 보닛: 얼굴이 들어가는 구멍은 그림의 (256..658, 228..624). 이마에 레이스, 턱 밑에 리본이 온다
-    if (h.hood) { if (!f.h) continue; const yw = clamp(f.yaw, -.7, .7), k = f.w * 1.27 * A.size / 402, dy = f.h * .985; c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.roll); c.transform(1 - abs(yw) * .1, 0, 0, 1, yw * f.w * .1, 0); if (sh) { c.shadowColor = 'rgba(60,35,30,.5)'; c.shadowBlur = f.w * .07; c.shadowOffsetY = f.w * .025; }
-      c.drawImage(IMG[e.hat], -457 * k, dy - 612 * k, 882 * k, 1035 * k); c.restore(); shade(c, 0, 0); continue; }
+    // 양 보닛: 얼굴이 들어가는 구멍은 그림의 (256..656, 233..629). 이마에 레이스, 턱 밑에 리본이 온다
+    if (h.hood) { if (!f.h) continue; const yw = clamp(f.yaw, -.7, .7), k = f.w * 1.24 * A.size / 400, dy = f.h * .985; lining(c, f, k, dy, ox, oy, yw, small); c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.roll); c.transform(1 - abs(yw) * .1, 0, 0, 1, yw * f.w * .1, 0); if (sh) { c.shadowColor = 'rgba(60,35,30,.5)'; c.shadowBlur = f.w * .07; c.shadowOffsetY = f.w * .025; }
+      c.drawImage(IMG[e.hat], -456 * k, dy - 617 * k, 882 * k, 1040 * k); c.restore(); shade(c, 0, 0); continue; }
     if (h.photo) { if (!f.hw) continue; const s = f.hw * h.photo * A.size * 800 / 762, yw = clamp(f.yaw, -.7, .7); c.save(); c.translate(f.hx + ox, f.hy + oy); c.rotate(f.hr); c.translate(0, hatY(f)); c.save(); c.globalCompositeOperation = 'multiply'; c.translate(0, f.h * .025); c.scale(f.hw * .47, f.h * .09); { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(70,25,35,.62)'); g.addColorStop(.55, 'rgba(70,25,35,.28)'); g.addColorStop(1, 'rgba(70,25,35,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, 7); c.fill(); } c.restore(); c.transform(1 - abs(yw) * .16, yw * .07, 0, 1, 0, 0); shade(c, sh ? 12 : 0, 7); c.drawImage(IMG[e.hat], -s / 2, -s * .6825, s, s); c.restore(); shade(c, 0, 0); continue; } const z = SHEETS[e.hat][1], unit = f.w * h.k * 1.12 * A.size, s = unit * h.ext * 2, [ax, ay] = cell(e.hat, clamp(4 + round(f.yaw / .2), 0, 8));
     c.save(); c.translate(f.tx + ox, f.ty + oy); c.rotate(f.roll); c.drawImage(IMG[e.hat], ax, ay, z, z, -s / 2, -s / 2 - h.off * unit + f.h * (h.low || .02), s, s); c.restore();
   }

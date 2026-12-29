@@ -12,6 +12,7 @@ const EN = {
   // Angel of Sheep
   '아기 양이랑 같이 찍어요. 고개를 돌려 양을 바라보면 작은 레이스 하트가 내려와요': 'Take one with a baby lamb. Turn to look at it and tiny lace hearts fall',
   '두 손을 가슴 앞에 모으면 날개 달린 아기 양이 품에 안겨요. 안 되면 화면을 톡!': 'Bring both hands to your chest and a winged lamb hops into your arms. If not, tap the screen',
+  '사진 방향': 'Orientation', '세로': 'Portrait', '가로': 'Landscape',
   '회전목양': 'random sheep', '어깨까지 나오게 조금 멀리서 찍으면 날개가 활짝 보여요': 'Step back until your shoulders show to see the full wings', '갖고 싶은 단어에 손가락을 대 보세요. 요정이 날아와 곁에 머물러요': 'Point at a word you want. The fairy flies over and stays with it', '하얀 깃털이 천천히 내려와요. 고개를 도리도리 흔들면 깃털이 위에서 하늘하늘 쏟아져요': 'Feathers drift down. Shake your head for a feather shower', '두 손바닥을 위로 펴고 번갈아 들어 보세요. 6이랑 7이 손에 올라타고 아기 양이 건너다녀요': 'Hold both palms up and lift them in turn. 6 and 7 ride your hands while a lamb hops between them', '빙글빙글 도는 양을 손가락으로 톡 누르면 멈추면서 올해의 복을 알려줘요. 화면을 눌러도 돼요': 'Touch a sheep with your finger to stop the ride and get your word for 2027. Tapping the screen works too', '입술을 오므리고 후~ 불어 보세요. 불꽃이 2027로 날아가요. 안 되면 화면을 톡!': "Purse your lips and blow. The flame flies to 2027. If it doesn't, just tap!",
   '불 켜진 2026을 바라봐요': 'Look at 2026', '후~ 불어요': 'Blow!', '놀란 표정으로!': 'Look surprised!', '2027을 보고 활짝 웃어요': 'Smile at 2027',
   // 건축과
