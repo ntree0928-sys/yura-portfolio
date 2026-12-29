@@ -599,7 +599,8 @@ const smooth = (() => {
   };
 })();
 // 플래시: 얼굴 가까이는 환하게, 멀어질수록 어둡게 떨어지는 빛
-let flashOn = false;
+// 번개는 켜 두기만 하고, 빛은 찍는 순간에만 터진다. 세기를 조절하는 동안에는 잠깐 미리 보여 준다
+let flashOn = false, firing = false, peekT = 0;
 function flashLook(c) {
   const f = main(), g = A.flash, m = max(f.w, min(W, H) * .16), far = hypot(W, H), fx = f.x, fy = f.y; c.save();
   let q = c.createRadialGradient(fx, fy + m * .3, m * .9, fx, fy + m * .3, far * .78); q.addColorStop(0, 'rgba(20,20,34,0)'); q.addColorStop(.45, `rgba(20,20,34,${.42 * g})`); q.addColorStop(1, `rgba(12,12,24,${.85 * g})`); c.fillStyle = q; c.fillRect(0, 0, W, H);
@@ -815,7 +816,7 @@ function grain(c, t) {
 }
 function loop(id) {
   if (id !== run) return; requestAnimationFrame(() => loop(id)); const t = performance.now(); if (t - last < (live && !face ? 80 : 15)) return; last = t; if (!grab()) return;
-  if (live) { tick++; try { track(t); } catch (e) { if (tick < 5) console.warn(e); } beautify(); webcam(); if (flashOn) flashLook(bx); }
+  if (live) { tick++; try { track(t); } catch (e) { if (tick < 5) console.warn(e); } beautify(); webcam(); if (flashOn && (firing || t < peekT)) flashLook(bx); }
   const go = (q, c, small) => { const dt = min(small ? .12 : .05, (t - (q.last || t - 16)) / 1000); q.last = t; step(q, dt, t, small); if (q.e.blue) blueprint(); draw(c, q, t, small); };
   const raw = c => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(base, 0, 0, c.canvas.width, c.canvas.height); };
   if (gridOn) { if (live) { const L = [0, 1, 2].slice(0, S.length).map(() => turn++ % S.length); if (hasMask && L.some(i => behind(S[i].e))) cutPerson(); for (const i of L) go(S[i], tc[i], true); } else tc.forEach(raw); }
@@ -881,8 +882,8 @@ addEventListener('hashchange', route);
 const AD = {flash: ['a-flash', v => v / 100, v => v], grain: ['a-grain', v => v / 100, v => v], beauty: ['a-beauty', v => v / 100, v => v], size: ['a-size', v => v / 100, v => v + '%'], y: ['a-y', v => v / 100, v => v], x: ['a-x', v => v / 100, v => v], zoom: ['a-zoom', v => 1.25 + v * (v < 0 ? .005 : .015), v => v > 0 ? '+' + v : v < 0 ? '−' + -v : 0]};
 function tuneSync() { for (const k in AD) { const [i, f, s] = AD[k], v = +$(i).value; A[k] = f(v); $(i).nextElementSibling.textContent = s(v); } }
 function tuneReset() { for (const k in AD) $(AD[k][0]).value = $(AD[k][0]).defaultValue; tuneSync(); }
-$('adj').oninput = tuneSync; $('a-reset').onclick = tuneReset; $('tune').onclick = () => { const h = $('adj').hidden = !$('adj').hidden; $('tune').setAttribute('aria-pressed', !h); };
-$('bolt').onclick = () => { flashOn = !flashOn; $('bolt').setAttribute('aria-pressed', flashOn); $('booth').classList.toggle('lit', flashOn); $('adj').classList.toggle('fl', flashOn); };
+$('adj').oninput = e => { tuneSync(); if (e.target.id === 'a-flash') peekT = performance.now() + 1500; }; $('a-reset').onclick = tuneReset; $('tune').onclick = () => { const h = $('adj').hidden = !$('adj').hidden; $('tune').setAttribute('aria-pressed', !h); };
+$('bolt').onclick = () => { flashOn = !flashOn; $('bolt').setAttribute('aria-pressed', flashOn); $('adj').classList.toggle('fl', flashOn); };
 $('modes').onclick = e => { const m = e.target.closest('[data-m]')?.dataset.m; if (!m || busy || rec?.state === 'recording') return; if (m === 'video' && !recType) return; mode = m; for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.m === m); };
 
 // ---------- 찍기
@@ -891,8 +892,8 @@ let cancel = false;
 async function snap(id) {
   const n = $('count'); n.hidden = false; for (let i = 0; i < 4; i++) { [...n.children].forEach((x, k) => x.classList.toggle('on', k === i)); await wait(i < 3 ? 800 : 160); if (id !== run || cancel) { n.hidden = true; return null; } }
   // 화면 전체를 하얗게 켜서 얼굴을 비추고, 카메라가 밝기를 맞출 시간을 준 뒤에 찍는다
-  if (flashOn && !isPhoto) { $('light').hidden = false; await wait(750); if (id !== run || cancel) { $('light').hidden = n.hidden = true; return null; } }
-  const [c, x] = mk(W, H); x.drawImage(cv, 0, 0); $('light').hidden = true; const f = faces[0]; $('flash').className = ''; void $('flash').offsetWidth; $('flash').className = 'on'; setTimeout(() => { $('count').hidden = true; }, 200); return {c, face: f && {x: f.x, y: f.y, w: f.w}};
+  if (flashOn) { firing = true; $('light').hidden = isPhoto; await wait(isPhoto ? 200 : 750); if (id !== run || cancel) { firing = false; $('light').hidden = n.hidden = true; return null; } }
+  const [c, x] = mk(W, H); x.drawImage(cv, 0, 0); firing = false; $('light').hidden = true; const f = faces[0]; $('flash').className = ''; void $('flash').offsetWidth; $('flash').className = 'on'; setTimeout(() => { $('count').hidden = true; }, 200); return {c, face: f && {x: f.x, y: f.y, w: f.w}};
 }
 const jpg = c => new Promise(r => c.toBlob(r, 'image/jpeg', .93));
 const thumb = c => { const [m, y] = mk(116, 116), q = min(c.width, c.height); y.drawImage(c, (c.width - q) / 2, (c.height - q) / 2, q, q, 0, 0, 116, 116); return m.toDataURL('image/jpeg', .8); };
@@ -916,11 +917,11 @@ function tray() { const t = $('tray'); t.innerHTML = reel.length ? '' : '<p>찍�
 const recType = self.MediaRecorder && cv.captureStream && ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
 if (!recType) document.querySelector('[data-m=video]').hidden = true;
 let rec, recT;
-function stopRec() { clearInterval(recT); if (rec?.state === 'recording') rec.stop(); $('shot').classList.remove('rec'); $('timer').hidden = true; }
+function stopRec() { firing = false; $('booth').classList.remove('lit'); clearInterval(recT); if (rec?.state === 'recording') rec.stop(); $('shot').classList.remove('rec'); $('timer').hidden = true; }
 function startRec() {
   const ch = [], r = rec = new MediaRecorder(cv.captureStream(30), {mimeType: recType, videoBitsPerSecond: 7e6}); r.ondataavailable = e => e.data.size && ch.push(e.data);
   r.onstop = () => { const type = recType.split(';')[0]; if (ch.length) add({blob: new Blob(ch, {type}), th: thumb(cv), tag: 'video', video: true, name: 'video.' + (type.includes('mp4') ? 'mp4' : 'webm')}); };
-  r.start(500); let s = 0; const b = $('timer'); b.textContent = '0:00'; b.hidden = false; $('hint').hidden = true; $('shot').classList.add('rec'); recT = setInterval(() => { b.textContent = '0:' + String(++s).padStart(2, '0'); if (s >= 20) stopRec(); }, 1000);
+  firing = flashOn; $('booth').classList.toggle('lit', flashOn); r.start(500); let s = 0; const b = $('timer'); b.textContent = '0:00'; b.hidden = false; $('hint').hidden = true; $('shot').classList.add('rec'); recT = setInterval(() => { b.textContent = '0:' + String(++s).padStart(2, '0'); if (s >= 20) stopRec(); }, 1000);
 }
 
 // ---------- 증서와 한 장 만들기
